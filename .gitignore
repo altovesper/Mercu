@@ -1,0 +1,16 @@
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+/data/raw/
+*.parquet
+!data/summary/*.parquet
+.ipynb_checkpoints/
+.env
+.env.*
