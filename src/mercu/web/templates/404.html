@@ -1,21 +1,17 @@
 {% extends "base.html" %}
 {% block title %}Halaman tidak ditemukan · Mercu{% endblock %}
 {% block main %}
-<div class="wrap narrow">
-  <div class="inset lost">
-    <span class="inset-coord tl">Galat 404</span>
-    <span class="inset-coord tr">belum dipetakan</span>
-    <div class="inset-body">
-      <div class="lost-ground">{{ chart('batang', 720, 420, land=0.12, exclude=[(0, 0, 720, 420)], soundings=0, labels=False, light=False) }}</div>
-      <section class="empty lost-body">
-        <h1>Halaman ini tidak ada.</h1>
-        <p>Tautannya mungkin salah ketik, atau kabar pulang ini sudah tidak tersimpan di server demo. Buka aplikasi untuk melihat jendela aman, atau mulai kabar pulang baru.</p>
-        <div class="btn-row">
-          <a class="btn" href="/app">{{ icon('sailboat') }}Buka aplikasi</a>
-          <a class="btn btn-line" href="/pulang">Kabar pulang baru</a>
-        </div>
-      </section>
+<section class="band band-lost" aria-labelledby="lost-title">
+  <div class="band-chart" aria-hidden="true">{{ chart('batang', 1440, 620, land=0.1, night=True) }}</div>
+  <div class="wrap narrow band-inner lost">
+    <p class="where">Galat 404, perairan ini belum dipetakan</p>
+    <h1 id="lost-title">Halaman ini tidak ada.</h1>
+    <p class="lede">Tautannya mungkin salah ketik, atau kabar pulang ini sudah tidak tersimpan di server demo. Buka aplikasi untuk melihat jendela aman, atau mulai kabar pulang baru.</p>
+    <div class="btn-row">
+      <a class="btn btn-beam" href="/app">{{ icon('sailboat') }}Buka aplikasi</a>
+      <a class="btn btn-ghost" href="/pulang">Kabar pulang baru</a>
     </div>
   </div>
-</div>
+  <div class="shore" aria-hidden="true"></div>
+</section>
 {% endblock %}

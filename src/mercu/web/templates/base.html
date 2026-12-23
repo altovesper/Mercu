@@ -18,7 +18,7 @@
   <header class="site-head">
     <div class="wrap head-row">
       <a class="brand" href="/" aria-label="Mercu, ke beranda">
-        <img src="/static/brand/mercu-lockup.svg" alt="Mercu" width="136" height="35">
+        <img src="/static/brand/mercu-lockup-reverse.svg" alt="Mercu" width="136" height="35">
       </a>
       <nav class="nav" aria-label="Utama">
         <a href="/app" {% if nav == 'app' %}aria-current="page"{% endif %}>Aplikasi</a>
@@ -44,6 +44,7 @@
     {% block main %}{% endblock %}
   </main>
   <footer class="site-foot">
+    <div class="swell" aria-hidden="true"></div>
     <div class="foot-chart" aria-hidden="true">{{ chart('prigi', 1440, 420, land=0.08, night=True) }}</div>
     <div class="wrap foot-grid">
       <div class="foot-brand">

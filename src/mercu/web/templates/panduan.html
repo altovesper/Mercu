@@ -1,14 +1,18 @@
 {% extends "base.html" %}
 {% block title %}Panduan · Mercu{% endblock %}
 {% block main %}
-<div class="wrap">
-  <div class="page-head">
+<section class="band band-page">
+  <div class="band-chart" aria-hidden="true">{{ chart('sadeng', 1440, 420, land=0.12, night=True) }}</div>
+  <div class="wrap band-inner page-head">
     <div>
       <p class="page-kicker">Panduan</p>
       <h1>Cara memakai Mercu</h1>
       <p>Untuk apa Mercu, siapa memakai bagian yang mana, dan apa yang belum ada di demo ini.</p>
     </div>
   </div>
+  <div class="shore" aria-hidden="true"></div>
+</section>
+<div class="wrap">
   <div class="guide">
     <nav class="toc" aria-label="Isi panduan">
       <a href="#untuk-apa">Untuk apa</a>
@@ -20,7 +24,7 @@
       <a href="#tersambung">Bagaimana semuanya tersambung</a>
       <a href="#belum-ada">Belum ada di demo</a>
     </nav>
-    <article class="prose">
+    <article class="card prose">
       <h2 id="untuk-apa">Untuk apa</h2>
       <p>Prakiraan laut resmi berbentuk rentang per wilayah perairan, misalnya "1,25 sampai 2,5 m". Keputusan nelayan lebih sempit: <strong>perahu saya, dari pelabuhan ini, jam berapa aman berangkat dan harus pulang sebelum jam berapa</strong>. Mercu menjawab pertanyaan itu untuk 72 jam ke depan, per jenis perahu, untuk enam pelabuhan contoh di Jawa dan Sulawesi.</p>
       <p>Mercu adalah proyek contoh SCRIPTA Team. Tidak ada nelayan, kelompok, atau pelabuhan yang memakainya sungguhan. Datanya nyata (Open-Meteo dan ERA5), tetapi orang dan perahu di dalam demo adalah contoh.</p>
@@ -66,9 +70,9 @@
       <p>Hasil uji lengkapnya ada di beranda, bagian Bukti dan Cara kerjanya.</p>
 
       <h2 id="peta">Membaca peta di layar</h2>
-      <p>Mercu meminjam bahasa peta laut. Kartu keputusan, adegan mercusuar, dan peta pelabuhan dibingkai seperti sisipan peta: bingkai berskala di tepi, letak pelabuhan di pojok. Gambarnya untuk mengenali tempat, <strong>bukan untuk navigasi</strong>.</p>
+      <p>Mercu meminjam bahasa peta laut. Garis kedalaman tipis di pita biru tua bagian atas setiap halaman digambar dari perairan pelabuhan yang dipilih, dan koordinatnya ditulis di samping nama pelabuhan. Gambarnya untuk mengenali tempat, <strong>bukan untuk navigasi</strong>.</p>
       <figure class="legend-chart">
-        <div class="inset inset-fine"><div class="inset-body">{{ chart('pelabuhanratu', 640, 220, land=0.3, soundings=5, sector=True) }}</div></div>
+        <div class="legend-plate">{{ chart('pelabuhanratu', 640, 220, land=0.3, soundings=5, sector=True) }}</div>
         <figcaption class="small muted">Perairan contoh di depan Pelabuhanratu, digambar dari benih kode pelabuhan sehingga selalu sama.</figcaption>
       </figure>
       <table>

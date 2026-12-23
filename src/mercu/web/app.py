@@ -24,7 +24,7 @@ from mercu.web.trips import SAMPLE_ID, Trip, Trips, status
 
 HERE = Path(__file__).parent
 STATIC = HERE / "static"
-ASSET_V = "2"
+ASSET_V = "3"
 PAGE_SIZE = 5
 
 
@@ -83,6 +83,26 @@ def now_in(tz: str) -> datetime:
     return datetime.now(ZoneInfo(tz)).replace(tzinfo=None, second=0, microsecond=0)
 
 
+def greeting(tz: str, at: datetime | None = None) -> str:
+    """A time-of-day greeting by the port's own clock."""
+    h = (at or now_in(tz)).hour
+    if 3 <= h < 5:
+        part = "subuh"
+    elif 5 <= h < 11:
+        part = "pagi"
+    elif 11 <= h < 15:
+        part = "siang"
+    elif 15 <= h < 18:
+        part = "sore"
+    else:
+        part = "malam"
+    return f"Selamat {part}, Bapak/Ibu."
+
+
+def port_tz(code: str) -> str:
+    return ch.port_of(code).timezone
+
+
 def parse_now(raw: str | None) -> datetime | None:
     if not raw:
         return None
@@ -118,6 +138,8 @@ def create_app(data_dir: Path = Path("data")) -> FastAPI:
         chart=chart,
         beam=beam,
         place=place,
+        greeting=greeting,
+        port_tz=port_tz,
         lights=ch.LIGHTS,
         light_words=ch.LIGHT_WORDS,
     )
@@ -402,11 +424,14 @@ def create_app(data_dir: Path = Path("data")) -> FastAPI:
         return RedirectResponse(f"/pulang/{trip_id}", status_code=303)
 
     @app.get("/peta/{code}.svg")
-    def port_chart_svg(code: str, w: int = 440, h: int = 112) -> Response:
+    def port_chart_svg(code: str, w: int = 440, h: int = 112, malam: int = 0) -> Response:
         if code not in d.PORT_CODES:
             return Response(status_code=404)
         w, h = max(120, min(w, 1600)), max(60, min(h, 1200))
-        svg = ch.port_chart(code, w, h, land=0.34, soundings=3, labels=False)
+        if malam:
+            svg = ch.port_chart(code, w, h, land=0.1, night=True)
+        else:
+            svg = ch.port_chart(code, w, h, land=0.34, soundings=3, labels=False)
         return Response(
             svg,
             media_type="image/svg+xml",

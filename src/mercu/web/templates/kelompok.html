@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Ringkasan kelompok · Mercu{% endblock %}
 {% block main %}
-<div class="wrap">
-  <div class="page-head">
+<section class="band band-page">
+  <div class="band-chart" aria-hidden="true">{{ chart('karangsong', 1440, 420, land=0.12, night=True) }}</div>
+  <div class="wrap band-inner page-head">
     <div>
       <p class="page-kicker">Untuk ketua kelompok nelayan</p>
       <h1>Ringkasan kelompok</h1>
@@ -16,30 +17,33 @@
     </nav>
     {% endif %}
   </div>
+  <div class="shore" aria-hidden="true"></div>
+</section>
+<div class="wrap">
 
   {% if not rows %}
-  <section class="empty empty-page">
+  <section class="card empty empty-page">
     <h2>Belum ada prakiraan terkini.</h2>
     <p>Ringkasan kelompok dibuat dari prakiraan terkini keenam pelabuhan, yang diperbarui tiap 6 jam. Server ini belum menyimpan satu pun. Coba lagi nanti, atau lihat putar ulang kejadian di aplikasi.</p>
     <a class="btn" href="/app?sumber=ulang">{{ icon('history') }}Putar ulang kejadian</a>
   </section>
   {% else %}
   <div class="group-grid">
-    <section class="group-table" aria-labelledby="tabel-title">
-      <div class="block-head"><h2 id="tabel-title">Jendela aman per perahu</h2><span class="block-sub">jam <span class="mono">02.00–17.00</span></span></div>
+    <section class="card group-table" aria-labelledby="tabel-title">
+      <div class="card-head"><h2 class="card-title" id="tabel-title">Jendela aman per perahu</h2><span class="block-sub">jam <span class="mono">02.00–17.00</span></span></div>
       <div id="group-table" class="group-table-body">
         {% include "_group_table.html" %}
       </div>
     </section>
 
-    <section class="group-map" aria-labelledby="peta-title">
-      <div class="block-head"><h2 id="peta-title">Peta pelabuhan</h2><span class="block-sub">perahu jukung</span></div>
+    <section class="card group-map" aria-labelledby="peta-title">
+      <div class="card-head"><h2 class="card-title" id="peta-title">Peta pelabuhan</h2><span class="block-sub">perahu jukung</span></div>
       {% set W = map_size[0] %}{% set H = map_size[1] %}
-      <div class="inset inset-fine map">
-        <div class="inset-body">
+      <div class="map">
+        <div>
         <svg viewBox="0 0 {{ W }} {{ H }}" role="img" aria-labelledby="peta-desc">
           <desc id="peta-desc">Peta pantai Jawa dan Sulawesi dengan enam pelabuhan contoh. {% for m in markers %}{{ m.row.short }}: {{ level_word[m.row.cells[0].level] | lower if m.row.cells[0].level else 'tanpa data' }}. {% endfor %}</desc>
-          <rect width="{{ W }}" height="{{ H }}" fill="#fff"/>
+          <rect width="{{ W }}" height="{{ H }}" fill="#F3F8F8"/>
           {% for g in graticule %}
           <line class="grat" x1="{{ g.x1 }}" y1="{{ g.y1 }}" x2="{{ g.x2 }}" y2="{{ g.y2 }}"/>
           {% endfor %}
@@ -81,8 +85,8 @@
       </div>
       <p class="small muted map-note">Garis pantai disederhanakan, hanya untuk letak. Pita biru adalah perairan dangkal, digambar sebagai pengingat, bukan hasil survei. Warna titik: tingkat terburuk perahu jukung pada jam kerja.</p>
     </section>
-    <section class="share-panel" aria-labelledby="salin-title">
-      <div class="block-head"><h2 id="salin-title">Teks untuk grup</h2><span class="block-sub">teks biasa, siap tempel</span></div>
+    <section class="card share-panel" aria-labelledby="salin-title">
+      <div class="card-head"><h2 class="card-title" id="salin-title">Teks untuk grup</h2><span class="block-sub">teks biasa, siap tempel</span></div>
       <div class="share-body">
         <pre id="group-text" tabindex="0" aria-label="Teks ringkasan untuk grup">{{ text }}</pre>
         <div class="share-actions">

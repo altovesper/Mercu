@@ -109,6 +109,9 @@
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.still = !!opts.still || M.reducedMotion();
+    // Mirrored: the headland and lighthouse stand on the right, so the beam
+    // sweeps back across the band towards the words.
+    this.mirror = !!opts.mirror;
     this.cur = null;
     this.target = null;
     this.t = 0;
@@ -211,7 +214,8 @@
   Scene.prototype.draw = function (dt) {
     var ctx = this.ctx, W = this.w, H = this.h, c = this.cur, t = this.t;
     if (!c) return;
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    if (this.mirror) ctx.setTransform(-this.dpr, 0, 0, this.dpr, W * this.dpr, 0);
+    else ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     var y0 = H * 0.6;
     var dl = daylight(c.clock);
     var sky = skyAt(c.clock);
@@ -559,7 +563,7 @@
     var rad = (c.dir * Math.PI) / 180;
     // wind is named by where it comes from: from the east it blows west (left)
     var ew = -Math.sin(rad);
-    var sign = ew >= 0 ? 1 : -1;
+    var sign = (ew >= 0 ? 1 : -1) * (this.mirror ? -1 : 1);
     var fore = Math.max(0.3, Math.abs(ew));
     var speed = (12 + kt * 9) * fore;
     var len = (8 + kt * 2.4) * fore;

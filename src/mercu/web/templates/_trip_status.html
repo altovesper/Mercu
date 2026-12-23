@@ -1,24 +1,30 @@
-{% set pl = place(trip.port) %}
-<section class="inset status-card tone-{{ status.tone }}" aria-live="polite">
-  <span class="inset-coord tl">{{ port.name }}</span>
-  <span class="inset-coord tr mono">{{ pl.lat }}  {{ pl.lon }}</span>
-  <div class="inset-body">
-  <div class="decision-chart">{{ chart(trip.port, 440, 104, land=0.34, soundings=3, labels=False) }}</div>
-  <div class="status-body">
-  <p class="status-time">{{ day_short(now.date()) }}, <span class="mono">{{ clock(now) }}</span> {{ tz }}{% if simulated %} <span class="muted">(waktu simulasi)</span>{% endif %}</p>
-  <h2 class="{% if status.tone in ['waspada', 'bahaya'] %}lv-{{ status.tone }}{% endif %}">{{ status.headline }}</h2>
-  <p class="detail">{{ status.detail }}</p>
-  {% if status.steps %}
-  <p class="steps-title">Yang bisa dilakukan sekarang:</p>
-  <ol>{% for s in status.steps %}<li>{{ s }}</li>{% endfor %}</ol>
-  {% endif %}
-  <dl class="trip-facts">
-    <div><dt>Berangkat</dt><dd><span class="mono">{{ clock(trip.departed_at) }}</span><small>{{ day_short(trip.departed_at.date()) }}</small></dd></div>
-    <div><dt>Rencana pulang</dt><dd><span class="mono">{{ clock(trip.return_by) }}</span><small>{{ day_short(trip.return_by.date()) }}</small></dd></div>
-    <div><dt>Laut sekarang</dt>
-      <dd>{% if sea %}<span class="lv-{{ sea }}">{{ level_word[sea] }}</span><small>{% if hour %}gelombang {{ hs_range(hour.hs_p50, hour.hs_p90) }} m, batas {{ num(limit, 2) }} m{% endif %}</small>{% else %}–<small>{% if has_data %}Di luar rentang prakiraan.{% else %}Prakiraan belum tersedia.{% endif %}</small>{% endif %}</dd>
+<section class="band band-family tone-{{ status.tone }}" aria-labelledby="family-name">
+  <div class="band-chart" aria-hidden="true">{{ chart(trip.port, 1440, 620, land=0.1, night=True) }}</div>
+  <div class="wrap narrow band-inner family">
+    <img class="family-emblem" src="/static/brand/mercu-emblem-reverse.svg" alt="" width="84" height="84">
+    <p class="hello">Kabar pulang dari {{ short_names[port.code] }}</p>
+    <h1 id="family-name">{{ trip.name }}{% if trip.boat_no %} <span class="boat-no mono">{{ trip.boat_no }}</span>{% endif %}</h1>
+    <p class="where">{{ boat_name }}{% if trip.is_sample %}, contoh tetap pada hari yang diputar ulang, 5 Agu 2025{% endif %}.</p>
+    <div class="family-status" aria-live="polite">
+      <p class="status-time">{{ day_short(now.date()) }}, <span class="mono">{{ clock(now) }}</span> {{ tz }}{% if simulated %} (waktu simulasi){% endif %}</p>
+      <h2 class="status-head {% if status.tone in ['waspada', 'bahaya'] %}lv-{{ status.tone }}{% endif %}">{{ status.headline }}</h2>
+      <p class="detail">{{ status.detail }}</p>
     </div>
-  </dl>
   </div>
-  </div>
+  <div class="shore" aria-hidden="true"></div>
 </section>
+<div class="wrap narrow">
+  <section class="card status-card" aria-label="Rincian perjalanan">
+    {% if status.steps %}
+    <h2 class="card-title">Yang bisa dilakukan sekarang</h2>
+    <ol class="steps">{% for s in status.steps %}<li>{{ s }}</li>{% endfor %}</ol>
+    {% endif %}
+    <dl class="trip-facts">
+      <div><dt>Berangkat</dt><dd><span class="mono">{{ clock(trip.departed_at) }}</span><small>{{ day_short(trip.departed_at.date()) }}</small></dd></div>
+      <div><dt>Rencana pulang</dt><dd><span class="mono">{{ clock(trip.return_by) }}</span><small>{{ day_short(trip.return_by.date()) }}</small></dd></div>
+      <div><dt>Laut sekarang</dt>
+        <dd>{% if sea %}<span class="lv-{{ sea }}">{{ level_word[sea] }}</span><small>{% if hour %}gelombang {{ hs_range(hour.hs_p50, hour.hs_p90) }} m, batas {{ num(limit, 2) }} m{% endif %}</small>{% else %}–<small>{% if has_data %}Di luar rentang prakiraan.{% else %}Prakiraan belum tersedia.{% endif %}</small>{% endif %}</dd>
+      </div>
+    </dl>
+  </section>
+</div>
