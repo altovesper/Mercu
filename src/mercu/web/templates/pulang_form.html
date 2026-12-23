@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Kabar pulang · Mercu{% endblock %}
+{% block main %}
+<div class="wrap narrow">
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">Kabar pulang · demo</p>
+      <h1>Saya berangkat</h1>
+      <p>Catat jam berangkat dan rencana pulang. Mercu membuat satu tautan untuk keluarga yang menunjukkan keadaan Bapak/Ibu dan laut. Tidak ada SMS atau pesan yang dikirim; tautannya Bapak/Ibu bagikan sendiri.</p>
+    </div>
+  </div>
+
+  <form class="panel panel-body" method="post" action="/pulang" novalidate>
+    {% if error %}
+    <div class="form-error" role="alert" style="margin-bottom:16px">{{ icon('triangle-alert') }}<span>{{ error }}</span></div>
+    {% endif %}
+    <div class="trip-grid">
+      <div class="field">
+        <label for="nama">Nama panggilan</label>
+        <input class="input" id="nama" name="nama" maxlength="40" autocomplete="nickname" required value="{{ nama or '' }}" placeholder="Pak Darto" aria-describedby="nama-hint">
+        <span class="hint" id="nama-hint">Yang dikenal keluarga. Cukup nama panggilan.</span>
+      </div>
+      <div class="field">
+        <label for="nomor">Nomor perahu <span class="muted">(boleh kosong)</span></label>
+        <input class="input" id="nomor" name="nomor" maxlength="20" value="{{ nomor or '' }}" placeholder="PR-0412">
+      </div>
+      <div class="field">
+        <label for="pelabuhan">Pelabuhan</label>
+        <select class="select" id="pelabuhan" name="pelabuhan">
+          {% for p in ports %}<option value="{{ p.code }}" {% if p.code == port_code %}selected{% endif %}>{{ short_names[p.code] }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="perahu">Perahu</label>
+        <select class="select" id="perahu" name="perahu">
+          {% for b in boats %}<option value="{{ b.code }}" {% if b.code == boat %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="berangkat">Jam berangkat ({{ tz }})</label>
+        <input class="input mono" id="berangkat" name="berangkat" type="time" required value="{{ depart }}">
+      </div>
+      <div class="field">
+        <label for="pulang">Rencana pulang ({{ tz }})</label>
+        <input class="input mono" id="pulang" name="pulang" type="time" required value="{{ ret }}" aria-describedby="pulang-hint">
+        <span class="hint" id="pulang-hint">Diisi dari jendela aman hari ini bila ada. Jam lebih awal dari berangkat berarti pulang besok pagi.</span>
+      </div>
+      <div class="wide notice">{{ icon('info') }}<span>Bila Bapak/Ibu belum menandai pulang 60 menit setelah rencana dan laut tidak aman, tautan keluarga berubah menjadi peringatan dengan saran langkah.</span></div>
+      <div class="wide btn-row">
+        <button class="btn" type="submit">{{ icon('send') }}Saya berangkat</button>
+        <a class="btn btn-line" href="/pulang/contoh">Lihat contoh tautan keluarga</a>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -18,3 +18,5 @@ __pycache__/
 /data/archive/
 /data/live/
 .claude/
+/data/app.db
+/data/app.db-*

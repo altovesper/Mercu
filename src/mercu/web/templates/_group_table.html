@@ -1,0 +1,35 @@
+<div class="table-wrap">
+  <table class="grid">
+    <caption class="visually-hidden">Tingkat dan jendela aman per pelabuhan dan jenis perahu{% if day %}, {{ day_short(day) }}{% endif %}</caption>
+    <thead>
+      <tr>
+        <th scope="col">Pelabuhan</th>
+        {% for b in boats %}<th scope="col">{{ b.name | replace('Perahu ', '') | replace('Kapal ', '') }}</th>{% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in page_rows %}
+      <tr>
+        <th scope="row">{{ r.short }}<small>{{ r.tz }}</small></th>
+        {% for c in r.cells %}
+        <td>
+          <span class="lv {% if c.level %}lv-{{ c.level }}{% else %}muted{% endif %}">{{ level_word[c.level] if c.level else 'Tanpa data' }}</span>
+          {% if c.window %}
+          <span class="w">{{ clock(parse_local(c.window.depart_from)) }}–{{ clock(parse_local(c.window.depart_until)) }}</span>
+          <span class="w">pulang {{ clock(parse_local(c.window.return_before)) }}</span>
+          {% else %}<span class="w">{{ c.text }}</span>{% endif %}
+        </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+      {% for _ in range(5 - page_rows | length) %}<tr aria-hidden="true"><td colspan="4"></td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="pager">
+  <span>Halaman {{ hal }} dari {{ pages }} · {{ rows | length }} pelabuhan</span>
+  <span class="btn-row" style="gap:8px">
+    <a class="btn btn-line" {% if hal > 1 %}href="/kelompok?hari={{ hari }}&amp;hal={{ hal - 1 }}" hx-get="/kelompok/tabel?hari={{ hari }}&amp;hal={{ hal - 1 }}" hx-target="#group-table" hx-swap="innerHTML"{% else %}aria-disabled="true" style="opacity:.45;pointer-events:none"{% endif %} aria-label="Halaman sebelumnya">{{ icon('chevron-left') }}</a>
+    <a class="btn btn-line" {% if hal < pages %}href="/kelompok?hari={{ hari }}&amp;hal={{ hal + 1 }}" hx-get="/kelompok/tabel?hari={{ hari }}&amp;hal={{ hal + 1 }}" hx-target="#group-table" hx-swap="innerHTML"{% else %}aria-disabled="true" style="opacity:.45;pointer-events:none"{% endif %} aria-label="Halaman berikutnya">{{ icon('chevron-right') }}</a>
+  </span>
+</div>

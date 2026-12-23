@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Mercu{% endblock %}</title>
+  <meta name="description" content="{% block description %}Mercu mengubah prakiraan gelombang dan angin menjadi jendela aman melaut per jenis perahu. Proyek contoh SCRIPTA Team.{% endblock %}">
+  <meta name="theme-color" content="#0B2545">
+  <link rel="icon" href="/static/brand/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/brand/icon-192.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="preload" href="/static/fonts/instrument-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/hanken-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ asset('css/mercu.css') }}">
+</head>
+<body class="page-{{ nav or 'other' }}">
+  <a class="skip" href="#isi">Lompat ke isi</a>
+  <header class="site-head">
+    <div class="wrap head-row">
+      <a class="brand" href="/" aria-label="Mercu, ke beranda">
+        <img src="/static/brand/mercu-lockup.svg" alt="Mercu" width="136" height="35">
+      </a>
+      <nav class="nav" aria-label="Utama">
+        <a href="/app" {% if nav == 'app' %}aria-current="page"{% endif %}>Aplikasi</a>
+        <a href="/kelompok" {% if nav == 'kelompok' %}aria-current="page"{% endif %}>Ringkasan kelompok</a>
+        <a href="/pulang" {% if nav == 'pulang' %}aria-current="page"{% endif %}>Kabar pulang</a>
+        <a href="/panduan" {% if nav == 'panduan' %}aria-current="page"{% endif %}>Panduan</a>
+      </nav>
+      <details class="nav-menu">
+        <summary aria-label="Buka menu">{{ icon('menu') }}<span>Menu</span></summary>
+        <div class="nav-menu-panel">
+          <a href="/app" {% if nav == 'app' %}aria-current="page"{% endif %}>Aplikasi</a>
+          <a href="/kelompok" {% if nav == 'kelompok' %}aria-current="page"{% endif %}>Ringkasan kelompok</a>
+          <a href="/pulang" {% if nav == 'pulang' %}aria-current="page"{% endif %}>Kabar pulang</a>
+          <a href="/panduan" {% if nav == 'panduan' %}aria-current="page"{% endif %}>Panduan</a>
+        </div>
+      </details>
+    </div>
+  </header>
+  <div class="offline-bar" id="offline-bar" hidden role="status">
+    <div class="wrap">{{ icon('wifi-off') }}<span>Luring. Halaman ini dari simpanan terakhir; angka bisa sudah usang.</span></div>
+  </div>
+  <main id="isi">
+    {% block main %}{% endblock %}
+  </main>
+  <footer class="site-foot">
+    <div class="wrap foot-grid">
+      <div class="foot-brand">
+        <img class="foot-emblem" src="/static/brand/mercu-emblem-reverse.svg" alt="Mercu" width="96" height="96">
+        <p>Jendela aman melaut per jenis perahu, untuk enam pelabuhan contoh.</p>
+      </div>
+      <div class="foot-scripta">
+        <span class="scripta-tile"><img src="/static/brand/scripta-logo-192.png" alt="SCRIPTA" width="40" height="40"></span>
+        <p><strong>Proyek SCRIPTA Team.</strong> Ini proyek contoh untuk portofolio: tidak ada nelayan, kelompok, atau pelabuhan yang memakai aplikasi ini sungguhan. <a href="https://scripta.web.id">scripta.web.id</a></p>
+      </div>
+      <div class="foot-credit">
+        <p>Data cuaca oleh <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0). Reanalisis ERA5 dari Copernicus melalui Open-Meteo.</p>
+        <p>{{ disclaimer }}</p>
+      </div>
+    </div>
+  </footer>
+  <script src="{{ asset('js/common.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

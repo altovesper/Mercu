@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Ringkasan kelompok · Mercu{% endblock %}
+{% block main %}
+<div class="wrap">
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">Untuk ketua kelompok nelayan</p>
+      <h1>Ringkasan kelompok</h1>
+      <p>{% if day %}Enam pelabuhan dan tiga jenis perahu untuk {{ day_short(day) }}.{% if issued %} Prakiraan dibuat {{ day_short(issued.date()) }} {{ clock(issued) }} WIB.{% endif %}{% else %}Belum ada prakiraan terkini di server ini.{% endif %}</p>
+    </div>
+    {% if day %}
+    <nav class="day-switch" aria-label="Pilih hari">
+      {% for n, lbl in [(0, 'Hari ini'), (1, 'Besok'), (2, 'Lusa')] %}
+      <a href="/kelompok?hari={{ n }}" {% if hari == n %}aria-current="true"{% endif %}>{{ lbl }}</a>
+      {% endfor %}
+    </nav>
+    {% endif %}
+  </div>
+
+  {% if not rows %}
+  <section class="panel empty">
+    <h2>Belum ada prakiraan terkini.</h2>
+    <p>Ringkasan kelompok dibuat dari prakiraan terkini keenam pelabuhan, yang diperbarui tiap 6 jam. Server ini belum menyimpan satu pun. Coba lagi nanti, atau lihat putar ulang kejadian di aplikasi.</p>
+    <a class="btn" href="/app?sumber=ulang">{{ icon('history') }}Putar ulang kejadian</a>
+  </section>
+  {% else %}
+  <div class="group-grid">
+    <section class="panel group-table" aria-labelledby="tabel-title">
+      <div class="panel-head"><h2 id="tabel-title">Jendela aman per perahu</h2><span class="eyebrow">Jam 02.00–17.00</span></div>
+      <div id="group-table" style="display:flex;flex-direction:column;flex:1">
+        {% include "_group_table.html" %}
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="peta-title">
+      <div class="panel-head"><h2 id="peta-title">Peta pelabuhan</h2><span class="eyebrow">Perahu jukung</span></div>
+      <div class="map">
+        <svg viewBox="0 0 {{ map_size[0] }} {{ map_size[1] }}" role="img" aria-labelledby="peta-desc">
+          <desc id="peta-desc">Peta sederhana pantai Jawa dan Sulawesi dengan enam pelabuhan contoh. {% for m in markers %}{{ m.row.short }}: {{ level_word[m.row.cells[0].level] | lower if m.row.cells[0].level else 'tanpa data' }}. {% endfor %}</desc>
+          <rect width="{{ map_size[0] }}" height="{{ map_size[1] }}" fill="#F3F6F9"/>
+          {% for name, path in coasts %}<path class="land" d="{{ path }}"/>{% endfor %}
+          {% for name, x, y, kind in map_labels %}
+          <text class="{{ kind }}-label" x="{{ x }}" y="{{ y }}" text-anchor="middle">{{ name }}</text>
+          {% endfor %}
+          {% for m in markers %}
+          {% set c = m.row.cells[0] %}
+          {% set color = {'aman': '#2E7D32', 'waspada': '#E0A100', 'bahaya': '#C62828'}.get(c.level, '#8C97A8') %}
+          {% set ink = {'aman': '#2E7D32', 'waspada': '#7A5600', 'bahaya': '#B71C1C'}.get(c.level, '#5A687D') %}
+          {% set below = m.row.port.code in ['pelabuhanratu', 'sadeng', 'prigi'] %}
+          {% set dx = {'sadeng': -10, 'prigi': 10}.get(m.row.port.code, 0) %}
+          {% set anchor = {'sadeng': 'end', 'prigi': 'start'}.get(m.row.port.code, 'middle') %}
+          <g>
+            <circle cx="{{ m.x }}" cy="{{ m.y }}" r="11" fill="{{ color }}" stroke="#fff" stroke-width="2"/>
+            <circle cx="{{ m.x }}" cy="{{ m.y }}" r="15" fill="none" stroke="#0B2545" stroke-width="1"/>
+            {% if m.row.port.code == 'pasangkayu' %}
+            <text class="port-label" x="{{ m.x - 22 }}" y="{{ m.y + 2 }}" text-anchor="end">{{ m.row.short }}</text>
+            <text class="port-sub" x="{{ m.x - 22 }}" y="{{ m.y + 26 }}" text-anchor="end" fill="{{ ink }}">{{ level_word[c.level] if c.level else '–' }}</text>
+            {% elif below %}
+            <text class="port-label" x="{{ m.x + dx }}" y="{{ m.y + 42 }}" text-anchor="{{ anchor }}">{{ m.row.short }}</text>
+            <text class="port-sub" x="{{ m.x + dx }}" y="{{ m.y + 66 }}" text-anchor="{{ anchor }}" fill="{{ ink }}">{{ level_word[c.level] if c.level else '–' }}</text>
+            {% else %}
+            <text class="port-label" x="{{ m.x }}" y="{{ m.y - 46 }}" text-anchor="middle">{{ m.row.short }}</text>
+            <text class="port-sub" x="{{ m.x }}" y="{{ m.y - 22 }}" text-anchor="middle" fill="{{ ink }}">{{ level_word[c.level] if c.level else '–' }}</text>
+            {% endif %}
+          </g>
+          {% endfor %}
+        </svg>
+        <p class="small muted" style="padding-top:8px">Garis pantai disederhanakan, hanya untuk letak. Warna: tingkat terburuk perahu jukung pada jam kerja.</p>
+      </div>
+    </section>
+    <section class="panel share-panel" aria-labelledby="salin-title">
+      <div class="panel-head"><h2 id="salin-title">Teks untuk grup</h2><span class="eyebrow">Teks biasa</span></div>
+      <div class="panel-body share-body">
+        <pre id="group-text" tabindex="0" aria-label="Teks ringkasan untuk grup">{{ text }}</pre>
+        <div class="share-actions">
+          <button class="btn" type="button" data-copy-target="group-text" data-copy-status="copy-status" data-copy-ok="Tersalin. Tempel di grup anggota.">{{ icon('copy') }}Salin untuk grup</button>
+          <p class="copied" id="copy-status" role="status" aria-live="polite"></p>
+        </div>
+        <p class="small muted">Mercu tidak mengirim pesan ke mana pun. Ketua kelompok yang memutuskan dan mengirim.</p>
+      </div>
+    </section>
+  </div>
+
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ asset('vendor/htmx.min.js') }}" defer></script>
+{% endblock %}
