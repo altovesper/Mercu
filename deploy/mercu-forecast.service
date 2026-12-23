@@ -1,0 +1,12 @@
+[Unit]
+Description=Mercu forecast refresh
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=admin
+WorkingDirectory=/data/apps/mercu
+ExecStart=/data/apps/mercu/.venv/bin/mercu forecast --data /data/apps/mercu/data
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/data/apps/mercu/data
