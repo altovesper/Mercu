@@ -26,7 +26,39 @@ def main(argv: list[str] | None = None) -> int:
     tr.add_argument("--data", type=Path, default=Path("data"))
     fc = sub.add_parser("forecast", help="fetch the next 72 hours and write data/live/*.json")
     fc.add_argument("--data", type=Path, default=Path("data"))
+    rp = sub.add_parser("replay", help="replay a past day as a demo snapshot")
+    rp.add_argument("--port", required=True)
+    rp.add_argument("--date", type=date.fromisoformat, required=True)
+    rp.add_argument("--label", default="")
+    rp.add_argument("--data", type=Path, default=Path("data"))
+    ic = sub.add_parser("incidents", help="what Mercu would have said on incident days")
+    ic.add_argument("--csv", type=Path, default=Path("research/incidents_source.csv"))
+    ic.add_argument("--data", type=Path, default=Path("data"))
     args = parser.parse_args(argv)
+
+    if args.command in ("replay", "incidents"):
+        import json
+
+        import polars as pl
+
+        from mercu import replay
+
+        def raw_of(code: str) -> pl.DataFrame:
+            return pl.read_parquet(args.data / "raw" / f"{code}.parquet")
+
+        if args.command == "replay":
+            snap = replay.replay(raw_of(args.port), port(args.port), args.date, args.label)
+            demo = args.data / "demo"
+            demo.mkdir(parents=True, exist_ok=True)
+            path = demo / f"{args.port}-{args.date}.json"
+            path.write_text(json.dumps(snap, ensure_ascii=False), "utf-8")
+            print(f"putar ulang ditulis ke {path}")
+        else:
+            incidents = replay.read_incidents(args.csv)
+            raws = {code: raw_of(code) for code in {i.port for i in incidents}}
+            result = replay.check(raws, incidents)
+            result.write_csv(args.data / "summary" / "incidents.csv")
+            print(result.drop("url", "source"))
 
     if args.command == "train":
         import polars as pl
