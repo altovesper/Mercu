@@ -233,7 +233,7 @@ def snapshot(
                     "wind_p50": round(h.wind_p50, 1),
                     "wind_dir_deg": round(h.wind_dir_deg),
                     "wave_period_s": round(h.wave_period_s, 1),
-                    "reasons": reasons(h, boat, hours[i - 1] if i else None),
+                    "reasons": reasons(h, boat, hours[i - 1] if i else None, wave_limit(boat, p)),
                 }
                 | (
                     {

@@ -1,4 +1,4 @@
-"""Command line: ingest, backtest, train and forecast."""
+"""Command line: ingest, backtest, train, forecast and the web app."""
 
 from __future__ import annotations
 
@@ -34,7 +34,19 @@ def main(argv: list[str] | None = None) -> int:
     ic = sub.add_parser("incidents", help="what Mercu would have said on incident days")
     ic.add_argument("--csv", type=Path, default=Path("research/incidents_source.csv"))
     ic.add_argument("--data", type=Path, default=Path("data"))
+    web = sub.add_parser("web", help="serve the web app")
+    web.add_argument("--host", default="127.0.0.1")
+    web.add_argument("--port", type=int, default=8780)
+    web.add_argument("--data", type=Path, default=Path("data"))
     args = parser.parse_args(argv)
+
+    if args.command == "web":
+        import uvicorn
+
+        from mercu.web.app import create_app
+
+        uvicorn.run(create_app(args.data), host=args.host, port=args.port, log_level="info")
+        return 0
 
     if args.command in ("replay", "incidents"):
         import json

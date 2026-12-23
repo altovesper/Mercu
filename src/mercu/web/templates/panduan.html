@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Panduan · Mercu{% endblock %}
+{% block main %}
+<div class="wrap">
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">Panduan</p>
+      <h1>Cara memakai Mercu</h1>
+      <p>Untuk apa Mercu, siapa memakai bagian yang mana, dan apa yang belum ada di demo ini.</p>
+    </div>
+  </div>
+  <div class="guide">
+    <nav class="toc" aria-label="Isi panduan">
+      <a href="#untuk-apa">Untuk apa</a>
+      <a href="#siapa">Siapa memakai apa</a>
+      <a href="#sehari">Satu hari bersama Mercu</a>
+      <a href="#tingkat">Membaca tingkat</a>
+      <a href="#prakiraan">Cara prakiraan dibuat</a>
+      <a href="#tersambung">Bagaimana semuanya tersambung</a>
+      <a href="#belum-ada">Belum ada di demo</a>
+    </nav>
+    <article class="prose">
+      <h2 id="untuk-apa">Untuk apa</h2>
+      <p>Prakiraan laut resmi berbentuk rentang per wilayah perairan, misalnya "1,25 sampai 2,5 m". Keputusan nelayan lebih sempit: <strong>perahu saya, dari pelabuhan ini, jam berapa aman berangkat dan harus pulang sebelum jam berapa</strong>. Mercu menjawab pertanyaan itu untuk 72 jam ke depan, per jenis perahu, untuk enam pelabuhan contoh di Jawa dan Sulawesi.</p>
+      <p>Mercu adalah proyek contoh SCRIPTA Team. Tidak ada nelayan, kelompok, atau pelabuhan yang memakainya sungguhan. Datanya nyata (Open-Meteo dan ERA5), tetapi orang dan perahu di dalam demo adalah contoh.</p>
+
+      <h2 id="siapa">Siapa memakai apa</h2>
+      <table>
+        <thead><tr><th>Siapa</th><th>Permukaan</th><th>Untuk apa</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Nelayan</strong></td><td>Ponsel, <a href="/app">Aplikasi</a> (bisa dipasang sebagai PWA)</td><td>Melihat jendela aman, garis waktu 72 jam, rincian tiap jam, lalu menandai berangkat.</td></tr>
+          <tr><td><strong>Keluarga</strong></td><td>Ponsel, satu tautan <a href="/pulang/contoh">kabar pulang</a></td><td>Melihat jam berangkat, rencana pulang, dan keadaan laut; mendapat peringatan bila terlambat saat laut tidak aman.</td></tr>
+          <tr><td><strong>Ketua kelompok</strong></td><td>Desktop, <a href="/kelompok">Ringkasan kelompok</a></td><td>Melihat enam pelabuhan dan tiga perahu untuk besok, lalu menyalin teks pendek untuk grup anggota.</td></tr>
+        </tbody>
+      </table>
+
+      <h2 id="sehari">Satu hari bersama Mercu</h2>
+      <ul class="timeline-day">
+        <li><span class="t">17.00</span>Ketua kelompok membuka ringkasan untuk besok, menyalin teksnya, dan menempelkannya di grup anggota.</li>
+        <li><span class="t">03.00</span>Di dermaga, nelayan membuka Mercu. Pelabuhan dan perahunya sudah terpilih. Kartu besar berkata, misalnya, "Aman berangkat 04.00 sampai 10.00. Pulang sebelum 13.00."</li>
+        <li><span class="t">03.05</span>Ia mengetuk jam 11.00 di garis waktu untuk melihat kenapa siang hari berubah menjadi waspada: angin naik dari barat daya.</li>
+        <li><span class="t">04.10</span>Ia menekan "Saya berangkat", mengisi rencana pulang 12.00, dan mengirim tautannya ke istri lewat pesan biasa.</li>
+        <li><span class="t">13.10</span>Belum ada tanda pulang dan laut mulai tidak aman. Tautan keluarga berubah menjadi peringatan dengan langkah: hubungi ketua kelompok, tanyakan nelayan lain, lalu syahbandar atau pos SAR.</li>
+      </ul>
+
+      <h2 id="tingkat">Membaca tingkat</h2>
+      <table>
+        <thead><tr><th>Tingkat</th><th>Artinya</th></tr></thead>
+        <tbody>
+          <tr><td><span class="sw sw-aman"></span><strong class="lv-aman">Aman</strong></td><td>Peluang gelombang atau angin melewati batas perahu di bawah 20%.</td></tr>
+          <tr><td><span class="sw sw-waspada"></span><strong class="lv-waspada">Waspada</strong></td><td>Peluangnya 20 sampai 50%. Pertimbangkan perjalanan lebih pendek atau tunda.</td></tr>
+          <tr><td><span class="sw sw-bahaya"></span><strong class="lv-bahaya">Bahaya</strong></td><td>Peluangnya di atas 50%. Jangan berangkat dengan perahu ini.</td></tr>
+        </tbody>
+      </table>
+      <p><strong>Jendela aman</strong> adalah deretan jam aman yang dimulai antara 02.00 dan 10.00, cukup untuk paling sedikit 4 jam melaut, dan berakhir paling lambat 17.00. Bila tidak ada, kartu berkata "Tidak ada jendela aman".</p>
+      <p>Batas per perahu mengikuti imbauan BMKG: perahu nelayan kecil 1,25 m dan 15 knot. Di pantai yang menghadap Samudra Hindia, batas gelombang naik satu kategori (2,5 m untuk jukung) karena alun panjang setinggi itu dilayari setiap hari. "Aman" berarti laut regional di bawah batas, <strong>bukan jaminan perjalanan selamat</strong>. Peringatan dini BMKG dan keputusan syahbandar selalu didahulukan.</p>
+
+      <h2 id="prakiraan">Cara prakiraan dibuat</h2>
+      <ol>
+        <li>Prakiraan gelombang dan angin global diambil dari Open-Meteo untuk titik lepas pantai di depan tiap pelabuhan.</li>
+        <li>Model LightGBM kuantil, dilatih dengan tiga tahun data, mengoreksi angka itu terhadap reanalisis ERA5 di titik yang sama dan memberi rentang p10, p50, dan p90.</li>
+        <li>Dari rentang itu dihitung peluang melewati batas tiap perahu, lalu dikalibrasi dengan regresi isotonik.</li>
+        <li>Peluang gelombang dan angin digabung, diubah menjadi tingkat, lalu jendela aman dan alasan dalam kalimat biasa.</li>
+      </ol>
+      <p>Hasil uji lengkapnya ada di beranda, bagian Bukti dan Cara kerjanya.</p>
+
+      <h2 id="tersambung">Bagaimana semuanya tersambung</h2>
+      <p>Satu proses Python menulis prakiraan setiap pelabuhan sebagai berkas JSON kecil. Aplikasi nelayan, ringkasan kelompok, dan tautan keluarga membaca berkas yang sama, sehingga angka, istilah, dan warna tingkat selalu sama di ketiganya. Aplikasi menyimpan prakiraan terakhir di ponsel, jadi tetap terbuka saat sinyal hilang, dengan keterangan kapan data itu dibuat.</p>
+      <p><strong>Putar ulang kejadian</strong> menjalankan Mercu pada hari-hari ketika perahu celaka, dengan model yang hanya melihat data sebelum hari itu. Garis gelap di garis waktu adalah yang benar-benar terjadi menurut ERA5.</p>
+
+      <h2 id="belum-ada">Belum ada di demo</h2>
+      <ul>
+        <li><strong>Peringatan dini BMKG belum tersambung.</strong> Aturannya sudah ada (peringatan resmi selalu mengubah jam menjadi bahaya), tetapi umpan peringatan BMKG belum dibaca.</li>
+        <li><strong>Tidak ada SMS atau WhatsApp.</strong> Kabar pulang hanya berupa tautan; tidak ada pesan yang dikirim otomatis.</li>
+        <li><strong>Tidak ada data pelampung lokal.</strong> Kebenaran yang dipakai adalah ERA5, rata-rata sel 30 km yang menghaluskan puncak lokal, ombak pecah di karang dan muara, serta badai singkat.</li>
+        <li><strong>Sinyal "lebih kasar dari biasanya" belum dibuat.</strong> Dari 21 kejadian, 16 terjadi saat laut di bawah batas, tetapi separuhnya lebih kasar dari 75% hari di bulan yang sama. Sinyal relatif ini direncanakan sebagai alasan tambahan.</li>
+        <li><strong>Kemampuan prakiraan gelombang di jangka 1 sampai 3 hari belum terukur.</strong> Tidak ada arsip prakiraan gelombang lama; Mercu baru mulai menyimpannya sendiri.</li>
+        <li><strong>Tidak ada akun atau login.</strong> Pilihan pelabuhan dan perahu hanya diingat di ponsel. Keberangkatan disimpan di server demo tanpa data pribadi selain nama panggilan.</li>
+        <li><strong>Peta zona tangkapan dan pelacakan lokasi tidak dibuat</strong>, dengan sengaja: Mercu tidak melacak posisi perahu.</li>
+      </ul>
+    </article>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,16 @@
+<section class="panel status-card tone-{{ status.tone }}" aria-live="polite">
+  <p class="eyebrow">{{ day_short(now.date()) }} · {{ clock(now) }} {{ tz }}{% if simulated %} · waktu simulasi{% endif %}</p>
+  <h2 class="{% if status.tone in ['waspada', 'bahaya'] %}lv-{{ status.tone }}{% endif %}">{{ status.headline }}</h2>
+  <p class="detail">{{ status.detail }}</p>
+  {% if status.steps %}
+  <p style="margin-top:16px;font-weight:600">Yang bisa dilakukan sekarang:</p>
+  <ol>{% for s in status.steps %}<li>{{ s }}</li>{% endfor %}</ol>
+  {% endif %}
+  <dl class="trip-facts">
+    <div><dt>Berangkat</dt><dd>{{ clock(trip.departed_at) }}<small>{{ day_short(trip.departed_at.date()) }}</small></dd></div>
+    <div><dt>Rencana pulang</dt><dd>{{ clock(trip.return_by) }}<small>{{ day_short(trip.return_by.date()) }}</small></dd></div>
+    <div><dt>Laut sekarang</dt>
+      <dd>{% if sea %}<span class="lv-{{ sea }}">{{ level_word[sea] }}</span><small>{% if hour %}gelombang {{ hs_range(hour.hs_p50, hour.hs_p90) }} m, batas {{ num(limit, 2) }} m{% endif %}</small>{% else %}–<small>{% if has_data %}Di luar rentang prakiraan.{% else %}Prakiraan belum tersedia.{% endif %}</small>{% endif %}</dd>
+    </div>
+  </dl>
+</section>

@@ -134,3 +134,8 @@ def test_single_departure_hour_reads_naturally() -> None:
     w = safe_window([hour(i) for i in range(10, 17)])
     assert w is not None
     assert w.sentence() == "Aman berangkat pukul 10.00. Pulang sebelum 17.00."
+
+
+def test_reasons_name_the_ports_wave_limit() -> None:
+    h = hour(13, p_wave=0.6, hs_p90=2.8)
+    assert reasons(h, JUKUNG, None, 2.5)[0].endswith("batas perahu jukung 2,50 m.")

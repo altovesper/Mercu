@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Halaman tidak ditemukan · Mercu{% endblock %}
+{% block main %}
+<div class="wrap narrow">
+  <section class="panel empty" style="margin-top:40px">
+    <p class="eyebrow">404</p>
+    <h1 style="font-size:1.75rem">Halaman ini tidak ada.</h1>
+    <p>Tautannya mungkin salah ketik, atau kabar pulang ini sudah tidak tersimpan di server demo. Buka aplikasi untuk melihat jendela aman, atau mulai kabar pulang baru.</p>
+    <div class="btn-row">
+      <a class="btn" href="/app">{{ icon('sailboat') }}Buka aplikasi</a>
+      <a class="btn btn-line" href="/pulang">Kabar pulang baru</a>
+    </div>
+  </section>
+</div>
+{% endblock %}

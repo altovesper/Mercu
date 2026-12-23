@@ -142,8 +142,15 @@ def safe_window(hours: list[Hour], min_trip: int = MIN_TRIP_HOURS) -> Window | N
     return windows[0] if windows else None
 
 
-def reasons(h: Hour, boat: BoatClass, earlier: Hour | None = None) -> list[str]:
-    """Plain sentences for why an hour is not safe, strongest driver first."""
+def reasons(
+    h: Hour, boat: BoatClass, earlier: Hour | None = None, wave_limit_m: float | None = None
+) -> list[str]:
+    """Plain sentences for why an hour is not safe, strongest driver first.
+
+    `wave_limit_m` is the limit at this port, which on ocean-facing coasts is
+    above the boat's plain BMKG line.
+    """
+    limit = boat.wave_hs_m if wave_limit_m is None else wave_limit_m
     if h.official_warning:
         return ["BMKG mengeluarkan peringatan dini gelombang tinggi untuk perairan ini."]
     out: list[tuple[float, str]] = []
@@ -162,7 +169,7 @@ def reasons(h: Hour, boat: BoatClass, earlier: Hour | None = None) -> list[str]:
             (
                 h.p_wave,
                 f"Gelombang bisa mencapai {num(h.hs_p90)} m, "
-                f"batas {boat.name.lower()} {num(boat.wave_hs_m, 2)} m.",
+                f"batas {boat.name.lower()} {num(limit, 2)} m.",
             )
         )
     if earlier is not None and h.wave_period_s < earlier.wave_period_s - 1.5 and out:
