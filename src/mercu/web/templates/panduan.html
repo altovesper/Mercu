@@ -4,7 +4,7 @@
 <div class="wrap">
   <div class="page-head">
     <div>
-      <p class="eyebrow">Panduan</p>
+      <p class="page-kicker">Panduan</p>
       <h1>Cara memakai Mercu</h1>
       <p>Untuk apa Mercu, siapa memakai bagian yang mana, dan apa yang belum ada di demo ini.</p>
     </div>
@@ -16,6 +16,7 @@
       <a href="#sehari">Satu hari bersama Mercu</a>
       <a href="#tingkat">Membaca tingkat</a>
       <a href="#prakiraan">Cara prakiraan dibuat</a>
+      <a href="#peta">Membaca peta di layar</a>
       <a href="#tersambung">Bagaimana semuanya tersambung</a>
       <a href="#belum-ada">Belum ada di demo</a>
     </nav>
@@ -63,6 +64,33 @@
         <li>Peluang gelombang dan angin digabung, diubah menjadi tingkat, lalu jendela aman dan alasan dalam kalimat biasa.</li>
       </ol>
       <p>Hasil uji lengkapnya ada di beranda, bagian Bukti dan Cara kerjanya.</p>
+
+      <h2 id="peta">Membaca peta di layar</h2>
+      <p>Mercu meminjam bahasa peta laut. Kartu keputusan, adegan mercusuar, dan peta pelabuhan dibingkai seperti sisipan peta: bingkai berskala di tepi, letak pelabuhan di pojok. Gambarnya untuk mengenali tempat, <strong>bukan untuk navigasi</strong>.</p>
+      <figure class="legend-chart">
+        <div class="inset inset-fine"><div class="inset-body">{{ chart('pelabuhanratu', 640, 220, land=0.3, soundings=5, sector=True) }}</div></div>
+        <figcaption class="small muted">Perairan contoh di depan Pelabuhanratu, digambar dari benih kode pelabuhan sehingga selalu sama.</figcaption>
+      </figure>
+      <table>
+        <thead><tr><th>Tanda</th><th>Artinya</th></tr></thead>
+        <tbody>
+          <tr><td>Garis biru tipis</td><td>Garis kedalaman (isobat) 2, 5, 10, 20, 50, dan 100 m. Makin ke darat, biru makin pekat: air makin dangkal.</td></tr>
+          <tr><td><span class="sounding">14</span></td><td>Angka miring adalah kedalaman titik dalam meter. Hanya beberapa, supaya tulisan tetap terbaca.</td></tr>
+          <tr><td>Garis titik-titik</td><td>Gosong atau karang dangkal di dekat pelabuhan.</td></tr>
+          <tr><td><span class="flare" aria-hidden="true"></span> Tetes magenta</td><td>Letak lampu suar, dengan sifat cahayanya di sampingnya.</td></tr>
+        </tbody>
+      </table>
+      <h3>Sifat cahaya suar</h3>
+      <p>Setiap pelabuhan contoh diberi sifat cahaya dalam notasi peta laut. Lampu di adegan berkedip mengikuti irama itu. <strong>Semua sifat cahaya ini ilustrasi</strong>, masuk akal untuk suar pelabuhan seukuran ini, tetapi tidak diambil dari daftar suar resmi.</p>
+      <table class="lights">
+        <thead><tr><th>Pelabuhan</th><th>Sifat cahaya</th><th>Artinya</th></tr></thead>
+        <tbody>
+          {% for code, notation in lights.items() %}
+          <tr><td>{{ short_names[code] }}</td><td class="mono light-code">{{ notation }}</td><td>{{ light_words[code] }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="small">Cara membaca: <span class="mono">Fl(2) W 10s 18m 12M</span> berarti dua kilat putih tiap 10 detik, lampu setinggi 18 m di atas air, terlihat sampai 12 mil laut. <span class="mono">LFl</span> kilat panjang, <span class="mono">Oc</span> terang lebih lama dari gelap.</p>
 
       <h2 id="tersambung">Bagaimana semuanya tersambung</h2>
       <p>Satu proses Python menulis prakiraan setiap pelabuhan sebagai berkas JSON kecil. Aplikasi nelayan, ringkasan kelompok, dan tautan keluarga membaca berkas yang sama, sehingga angka, istilah, dan warna tingkat selalu sama di ketiganya. Aplikasi menyimpan prakiraan terakhir di ponsel, jadi tetap terbuka saat sinyal hilang, dengan keterangan kapan data itu dibuat.</p>

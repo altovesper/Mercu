@@ -4,7 +4,7 @@
 <div class="wrap">
   <div class="page-head">
     <div>
-      <p class="eyebrow">Untuk ketua kelompok nelayan</p>
+      <p class="page-kicker">Untuk ketua kelompok nelayan</p>
       <h1>Ringkasan kelompok</h1>
       <p>{% if day %}Enam pelabuhan dan tiga jenis perahu untuk {{ day_short(day) }}.{% if issued %} Prakiraan dibuat {{ day_short(issued.date()) }} {{ clock(issued) }} WIB.{% endif %}{% else %}Belum ada prakiraan terkini di server ini.{% endif %}</p>
     </div>
@@ -18,27 +18,39 @@
   </div>
 
   {% if not rows %}
-  <section class="panel empty">
+  <section class="empty empty-page">
     <h2>Belum ada prakiraan terkini.</h2>
     <p>Ringkasan kelompok dibuat dari prakiraan terkini keenam pelabuhan, yang diperbarui tiap 6 jam. Server ini belum menyimpan satu pun. Coba lagi nanti, atau lihat putar ulang kejadian di aplikasi.</p>
     <a class="btn" href="/app?sumber=ulang">{{ icon('history') }}Putar ulang kejadian</a>
   </section>
   {% else %}
   <div class="group-grid">
-    <section class="panel group-table" aria-labelledby="tabel-title">
-      <div class="panel-head"><h2 id="tabel-title">Jendela aman per perahu</h2><span class="eyebrow">Jam 02.00–17.00</span></div>
-      <div id="group-table" style="display:flex;flex-direction:column;flex:1">
+    <section class="group-table" aria-labelledby="tabel-title">
+      <div class="block-head"><h2 id="tabel-title">Jendela aman per perahu</h2><span class="block-sub">jam <span class="mono">02.00–17.00</span></span></div>
+      <div id="group-table" class="group-table-body">
         {% include "_group_table.html" %}
       </div>
     </section>
 
-    <section class="panel" aria-labelledby="peta-title">
-      <div class="panel-head"><h2 id="peta-title">Peta pelabuhan</h2><span class="eyebrow">Perahu jukung</span></div>
-      <div class="map">
-        <svg viewBox="0 0 {{ map_size[0] }} {{ map_size[1] }}" role="img" aria-labelledby="peta-desc">
-          <desc id="peta-desc">Peta sederhana pantai Jawa dan Sulawesi dengan enam pelabuhan contoh. {% for m in markers %}{{ m.row.short }}: {{ level_word[m.row.cells[0].level] | lower if m.row.cells[0].level else 'tanpa data' }}. {% endfor %}</desc>
-          <rect width="{{ map_size[0] }}" height="{{ map_size[1] }}" fill="#F3F6F9"/>
+    <section class="group-map" aria-labelledby="peta-title">
+      <div class="block-head"><h2 id="peta-title">Peta pelabuhan</h2><span class="block-sub">perahu jukung</span></div>
+      {% set W = map_size[0] %}{% set H = map_size[1] %}
+      <div class="inset inset-fine map">
+        <div class="inset-body">
+        <svg viewBox="0 0 {{ W }} {{ H }}" role="img" aria-labelledby="peta-desc">
+          <desc id="peta-desc">Peta pantai Jawa dan Sulawesi dengan enam pelabuhan contoh. {% for m in markers %}{{ m.row.short }}: {{ level_word[m.row.cells[0].level] | lower if m.row.cells[0].level else 'tanpa data' }}. {% endfor %}</desc>
+          <rect width="{{ W }}" height="{{ H }}" fill="#fff"/>
+          {% for g in graticule %}
+          <line class="grat" x1="{{ g.x1 }}" y1="{{ g.y1 }}" x2="{{ g.x2 }}" y2="{{ g.y2 }}"/>
+          {% endfor %}
+          {% for w, col in [(30, '#EEF5F8'), (17, '#E0ECF1'), (7, '#CCE0E9')] %}
+          {% for name, path in coasts %}<path d="{{ path }}" fill="none" stroke="#9DB9C6" stroke-width="{{ w + 1.6 }}" stroke-linejoin="round"/>{% endfor %}
+          {% for name, path in coasts %}<path d="{{ path }}" fill="none" stroke="{{ col }}" stroke-width="{{ w }}" stroke-linejoin="round"/>{% endfor %}
+          {% endfor %}
           {% for name, path in coasts %}<path class="land" d="{{ path }}"/>{% endfor %}
+          {% for g in graticule if g.label %}
+          <text class="grat-label" x="{{ g.lx }}" y="{{ g.ly }}" text-anchor="{{ g.anchor }}">{{ g.label }}</text>
+          {% endfor %}
           {% for name, x, y, kind in map_labels %}
           <text class="{{ kind }}-label" x="{{ x }}" y="{{ y }}" text-anchor="middle">{{ name }}</text>
           {% endfor %}
@@ -50,8 +62,8 @@
           {% set dx = {'sadeng': -10, 'prigi': 10}.get(m.row.port.code, 0) %}
           {% set anchor = {'sadeng': 'end', 'prigi': 'start'}.get(m.row.port.code, 'middle') %}
           <g>
-            <circle cx="{{ m.x }}" cy="{{ m.y }}" r="11" fill="{{ color }}" stroke="#fff" stroke-width="2"/>
-            <circle cx="{{ m.x }}" cy="{{ m.y }}" r="15" fill="none" stroke="#0B2545" stroke-width="1"/>
+            <circle cx="{{ m.x }}" cy="{{ m.y }}" r="10" fill="{{ color }}" stroke="#fff" stroke-width="2.5"/>
+            <circle cx="{{ m.x }}" cy="{{ m.y }}" r="14" fill="none" stroke="#0B2545" stroke-width="1.5"/>
             {% if m.row.port.code == 'pasangkayu' %}
             <text class="port-label" x="{{ m.x - 22 }}" y="{{ m.y + 2 }}" text-anchor="end">{{ m.row.short }}</text>
             <text class="port-sub" x="{{ m.x - 22 }}" y="{{ m.y + 26 }}" text-anchor="end" fill="{{ ink }}">{{ level_word[c.level] if c.level else '–' }}</text>
@@ -65,12 +77,13 @@
           </g>
           {% endfor %}
         </svg>
-        <p class="small muted" style="padding-top:8px">Garis pantai disederhanakan, hanya untuk letak. Warna: tingkat terburuk perahu jukung pada jam kerja.</p>
+        </div>
       </div>
+      <p class="small muted map-note">Garis pantai disederhanakan, hanya untuk letak. Pita biru adalah perairan dangkal, digambar sebagai pengingat, bukan hasil survei. Warna titik: tingkat terburuk perahu jukung pada jam kerja.</p>
     </section>
-    <section class="panel share-panel" aria-labelledby="salin-title">
-      <div class="panel-head"><h2 id="salin-title">Teks untuk grup</h2><span class="eyebrow">Teks biasa</span></div>
-      <div class="panel-body share-body">
+    <section class="share-panel" aria-labelledby="salin-title">
+      <div class="block-head"><h2 id="salin-title">Teks untuk grup</h2><span class="block-sub">teks biasa, siap tempel</span></div>
+      <div class="share-body">
         <pre id="group-text" tabindex="0" aria-label="Teks ringkasan untuk grup">{{ text }}</pre>
         <div class="share-actions">
           <button class="btn" type="button" data-copy-target="group-text" data-copy-status="copy-status" data-copy-ok="Tersalin. Tempel di grup anggota.">{{ icon('copy') }}Salin untuk grup</button>

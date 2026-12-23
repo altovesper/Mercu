@@ -4,16 +4,16 @@
 <div class="wrap narrow">
   <div class="page-head">
     <div>
-      <p class="eyebrow">Kabar pulang · {{ port.name }}</p>
-      <h1>{{ trip.name }}{% if trip.boat_no %} <span class="muted mono" style="font-size:0.55em;font-weight:500">{{ trip.boat_no }}</span>{% endif %}</h1>
+      <p class="page-kicker">Kabar pulang</p>
+      <h1>{{ trip.name }}{% if trip.boat_no %} <span class="boat-no mono">{{ trip.boat_no }}</span>{% endif %}</h1>
       <p>{{ boat_name }} dari {{ short_names[port.code] }}.{% if trip.is_sample %} Contoh tetap pada hari yang diputar ulang, 5 Agu 2025.{% endif %}</p>
     </div>
   </div>
 
   {% if baru %}
-  <section class="callout" style="margin-bottom:16px">
+  <section class="callout callout-ok">
     {{ icon('circle-check') }}
-    <div style="flex:1;display:grid;gap:10px">
+    <div class="callout-stack">
       <p><strong>Keberangkatan tercatat.</strong> Bagikan tautan ini ke keluarga lewat pesan biasa. Mercu tidak mengirim apa pun.</p>
       <div class="linkbox">
         <label class="visually-hidden" for="family-link">Tautan keluarga</label>
@@ -31,23 +31,23 @@
   </div>
 
   {% if not trip.is_sample and not trip.returned_at %}
-  <form method="post" action="/pulang/{{ trip.id }}/pulang" style="margin-top:16px">
+  <form class="returned" method="post" action="/pulang/{{ trip.id }}/pulang">
     <button class="btn btn-line" type="submit">{{ icon('anchor') }}Saya sudah pulang</button>
   </form>
   {% endif %}
 
-  <section class="panel panel-body sim" style="margin-top:24px" aria-labelledby="sim-title">
-    <h2 id="sim-title" style="font-size:1.0625rem">Coba waktu lain (demo)</h2>
+  <section class="sim" aria-labelledby="sim-title">
+    <h2 id="sim-title">Coba waktu lain (demo)</h2>
     <p class="small muted">Ini demo: waktu bisa digeser untuk melihat bagaimana tautan keluarga berubah. {% if trip.source != 'live' %}Keadaan laut diambil dari putar ulang Pelabuhanratu 4–6 Agu 2025.{% else %}Keadaan laut diambil dari prakiraan terkini.{% endif %}</p>
     <div class="sim-steps">
       {% for label, at in steps %}
-      <a href="/pulang/{{ trip.id }}?now={{ at.isoformat(timespec='minutes') }}" {% if at == now %}aria-current="true"{% endif %}>{{ label }} · {{ clock(at) }}</a>
+      <a href="/pulang/{{ trip.id }}?now={{ at.isoformat(timespec='minutes') }}" {% if at == now %}aria-current="true"{% endif %}>{{ label }} <span class="mono">{{ clock(at) }}</span></a>
       {% endfor %}
       {% if trip.source == 'live' %}<a href="/pulang/{{ trip.id }}">Waktu sekarang</a>{% endif %}
     </div>
   </section>
 
-  <p class="notice" style="margin-top:16px">{{ icon('triangle-alert') }}<span>{{ disclaimer }} Dalam keadaan darurat, hubungi syahbandar atau pos SAR terdekat.</span></p>
+  <p class="notice page-notice">{{ icon('triangle-alert') }}<span>{{ disclaimer }} Dalam keadaan darurat, hubungi syahbandar atau pos SAR terdekat.</span></p>
 </div>
 {% endblock %}
 {% block scripts %}

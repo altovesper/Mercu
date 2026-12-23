@@ -2,26 +2,25 @@
 {% block title %}Aplikasi · Mercu{% endblock %}
 {% macro decision_card(v, boat_code) -%}
   {% set dec = v.decision %}
-  <p class="eyebrow" data-k="eyebrow">{{ snapshot.boats[boat_code].name }} · {{ snapshot.name }}</p>
   <p class="greet" data-k="greet">{{ dec.heading }}</p>
   <p class="say {% if dec.tone in ['waspada', 'bahaya'] %}lv-{{ dec.tone }}{% endif %}" data-k="say">{{ dec.sentence }}</p>
   <p class="follow" data-k="follow" {% if not dec.follow %}hidden{% endif %}>{{ dec.follow }}</p>
 {%- endmacro %}
 {% macro day_rows(v) -%}
   {% for r in v.days %}
-  <li><span class="d">{{ r.label }}<small>{{ r.date }}</small></span><span>{{ r.note }}</span><span class="lvl {% if r.level %}lv-{{ r.level }}{% endif %}">{{ level_word[r.level] if r.level else '–' }}</span></li>
+  <li><span class="d">{{ r.label }}<small>{{ r.date }}</small></span><span class="n">{{ r.note }}</span><span class="lvl {% if r.level %}lv-{{ r.level }}{% endif %}">{{ level_word[r.level] if r.level else '–' }}</span></li>
   {% endfor %}
 {%- endmacro %}
 {% block main %}
 <div class="wrap app-grid" id="app"
      data-source="{{ source }}" data-port="{{ port_code }}" data-boat="{{ boat }}" data-demo="{{ demo_id }}">
   <div class="app-side">
-    <section class="panel panel-body app-controls" aria-label="Pilih data, pelabuhan, dan perahu">
+    <section class="app-controls" aria-label="Pilih data, pelabuhan, dan perahu">
       <div class="seg" role="group" aria-label="Sumber data">
         <button type="button" data-source="terkini" aria-pressed="{{ 'true' if source == 'terkini' else 'false' }}">{{ icon('waves') }}Prakiraan terkini</button>
         <button type="button" data-source="ulang" aria-pressed="{{ 'true' if source == 'ulang' else 'false' }}">{{ icon('history') }}Putar ulang kejadian</button>
       </div>
-      <div class="pickers" style="margin-top:12px">
+      <div class="pickers">
         <div class="field" data-for="terkini" {% if source == 'ulang' %}hidden{% endif %}>
           <label for="pick-port">Pelabuhan</label>
           <select class="select" id="pick-port">
@@ -43,27 +42,33 @@
       </div>
     </section>
 
-    <section class="panel decision {% if snapshot %}tone-{{ snapshot.views[boat].decision.tone }}{% endif %}" id="decision" aria-live="polite" aria-label="Keputusan">
-      {% if snapshot %}
-        {{ decision_card(snapshot.views[boat], boat) }}
-        <div class="meta">
+    {% set pc = snapshot.port if snapshot else port_code %}
+    {% set pl = place(pc) %}
+    <section class="inset decision {% if snapshot %}tone-{{ snapshot.views[boat].decision.tone }}{% endif %}" id="decision" aria-label="Keputusan">
+      <span class="inset-coord tl" data-k="port-name">{{ snapshot.name if snapshot else short_names[port_code] }}</span>
+      <span class="inset-coord tr mono" data-k="port-pos">{{ pl.lat }}  {{ pl.lon }}</span>
+      <div class="inset-body">
+        <div class="decision-chart" id="decision-chart" data-port="{{ pc }}">{{ chart(pc, 440, 104, land=0.34, soundings=3, labels=False) }}</div>
+        <div class="decision-body" id="decision-body" aria-live="polite">
+        {% if snapshot %}
+          {{ decision_card(snapshot.views[boat], boat) }}
           <p class="notice">{{ icon('triangle-alert') }}<span><strong>Peringatan BMKG dan syahbandar selalu didahulukan.</strong> Prakiraan bisa salah. "Aman" artinya laut di wilayah ini di bawah batas perahu, bukan jaminan perjalanan selamat.</span></p>
+          <div class="btn-row" data-k="actions" {% if source == 'ulang' %}hidden{% endif %}>
+            <a class="btn" id="depart-link" href="/pulang?pelabuhan={{ port_code }}&amp;perahu={{ boat }}">{{ icon('send') }}Saya berangkat</a>
+          </div>
+        {% else %}
+          <div class="empty">
+            <h2>Prakiraan terkini belum tersedia.</h2>
+            <p>Server ini belum menyimpan prakiraan untuk pelabuhan ini. Prakiraan biasanya diperbarui tiap 6 jam. Sementara itu, lihat putar ulang kejadian nyata.</p>
+            <button class="btn" type="button" data-source="ulang">{{ icon('history') }}Putar ulang kejadian</button>
+          </div>
+        {% endif %}
         </div>
-        <div class="btn-row" data-k="actions" {% if source == 'ulang' %}hidden{% endif %}>
-          <a class="btn" id="depart-link" href="/pulang?pelabuhan={{ port_code }}&amp;perahu={{ boat }}">{{ icon('send') }}Saya berangkat</a>
-        </div>
-      {% else %}
-        <div class="empty" style="padding:4px 0">
-          <p class="eyebrow">{{ short_names[port_code] }}</p>
-          <h2>Prakiraan terkini belum tersedia.</h2>
-          <p>Server ini belum menyimpan prakiraan untuk pelabuhan ini. Prakiraan biasanya diperbarui tiap 6 jam. Sementara itu, lihat putar ulang kejadian nyata.</p>
-          <button class="btn" type="button" data-source="ulang">{{ icon('history') }}Putar ulang kejadian</button>
-        </div>
-      {% endif %}
+      </div>
     </section>
 
-    <section class="panel app-days" id="days-panel" {% if not snapshot %}hidden{% endif %}>
-      <div class="panel-head"><h2>Hari-hari berikutnya</h2><span class="eyebrow">Jam 02.00–17.00</span></div>
+    <section class="app-days" id="days-panel" {% if not snapshot %}hidden{% endif %}>
+      <div class="block-head"><h2>Hari-hari berikutnya</h2><span class="block-sub">jam <span class="mono">02.00–17.00</span></span></div>
       <ul class="days" id="days">{% if snapshot %}{{ day_rows(snapshot.views[boat]) }}{% endif %}</ul>
     </section>
 
@@ -71,18 +76,22 @@
   </div>
 
   <div class="app-main">
-    <div class="scene scene-app app-scene" id="app-scene" {% if not snapshot %}hidden{% endif %}>
-      <canvas aria-hidden="true"></canvas>
-      <div class="scene-readout">
-        <p class="when" data-r="when"></p>
-        <p class="level" data-r="level"></p>
+    <div class="inset inset-dark app-scene" id="app-scene" {% if not snapshot %}hidden{% endif %}>
+      <span class="inset-coord tl">Pemandangan dari laut</span>
+      <span class="inset-coord tr mono" data-k="light">{{ pl.light }}</span>
+      <div class="scene scene-app" data-light="{{ pl.light }}">
+        <canvas aria-hidden="true"></canvas>
+        <div class="scene-readout">
+          <p class="when" data-r="when"></p>
+          <p class="level" data-r="level"></p>
+        </div>
       </div>
     </div>
 
-    <section class="panel panel-body app-strip" id="strip-panel" {% if not snapshot %}hidden{% endif %}>
-      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:10px">
-        <h2 style="font-size:1.0625rem">72 jam ke depan</h2>
-        <span class="eyebrow" id="strip-sub">{% if snapshot %}{{ snapshot.boats[boat].name }}{% endif %}</span>
+    <section class="app-strip" id="strip-panel" {% if not snapshot %}hidden{% endif %}>
+      <div class="block-head">
+        <h2>72 jam ke depan</h2>
+        <span class="block-sub" id="strip-sub">{% if snapshot %}{{ snapshot.boats[boat].name }}{% endif %}</span>
       </div>
       <div id="app-strip"></div>
       <div class="legend" aria-hidden="true">
@@ -105,7 +114,7 @@
       {{ icon('history') }}
       <div>
         <strong>Yang terjadi:</strong> <span data-k="inc-text">{% if snapshot and snapshot.incident %}{{ snapshot.incident.summary }} ({{ snapshot.incident.source }}){% endif %}</span>
-        <p class="small muted" style="margin-top:4px">Garis gelap di garis waktu adalah tinggi gelombang menurut reanalisis ERA5 untuk jam-jam itu.</p>
+        <p class="small muted">Garis gelap di garis waktu adalah tinggi gelombang menurut reanalisis ERA5 untuk jam-jam itu.</p>
       </div>
     </section>
   </div>
@@ -113,7 +122,7 @@
 
 <dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
   <div class="sheet-head">
-    <h2 id="sheet-title" class="mono" style="font-size:0.9375rem;font-weight:500"></h2>
+    <h2 id="sheet-title" class="sheet-title"></h2>
     <button class="btn btn-quiet btn-round" type="button" id="sheet-close" aria-label="Tutup rincian">{{ icon('x') }}</button>
   </div>
   <div class="sheet-body" id="sheet-body"></div>
@@ -121,11 +130,10 @@
 
 <template id="tpl-skeleton">
   <div aria-hidden="true">
-    <div class="skel skel-line" style="width:45%"></div>
-    <div class="skel skel-line" style="width:70%"></div>
-    <div class="skel skel-big" style="margin-top:14px"></div>
-    <div class="skel skel-big" style="width:60%;margin-top:8px"></div>
-    <div class="skel skel-line" style="width:80%;margin-top:18px"></div>
+    <div class="skel skel-line w70"></div>
+    <div class="skel skel-big"></div>
+    <div class="skel skel-big w60"></div>
+    <div class="skel skel-line w80"></div>
   </div>
   <p class="visually-hidden">Memuat prakiraan…</p>
 </template>

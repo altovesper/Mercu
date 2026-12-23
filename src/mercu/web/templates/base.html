@@ -44,6 +44,7 @@
     {% block main %}{% endblock %}
   </main>
   <footer class="site-foot">
+    <div class="foot-chart" aria-hidden="true">{{ chart('prigi', 1440, 420, land=0.08, night=True) }}</div>
     <div class="wrap foot-grid">
       <div class="foot-brand">
         <img class="foot-emblem" src="/static/brand/mercu-emblem-reverse.svg" alt="Mercu" width="96" height="96">

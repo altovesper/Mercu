@@ -1,8 +1,11 @@
-/* The harbour scene: a lighthouse on a headland over a sea driven by data.
+/* The harbour scene: an Indonesian fishing harbour seen from the sea.
    - swell height follows hs_p50; a lighter crest band reaches to hs_p90
    - crest steepness and whitecaps follow the chance of crossing the limit
    - wind streaks follow wind speed and the east-west part of its direction
    - lantern and beam colour follow the level; the sky follows local time
+   - the lantern flashes in the port's light characteristic (Fl(2) 10s...)
+   - jukung with cadik outriggers: out at sea in a safe working hour,
+     moored by the breakwater otherwise, pulled up on the beach in bahaya
    One requestAnimationFrame loop, paused off-screen and under reduced motion. */
 (function () {
   "use strict";
@@ -58,6 +61,46 @@
     }
     return out;
   }
+  // Chart light notation to a flash schedule: [[start, duration], ...] in
+  // seconds within one period. Flashes 0.5 s, long flashes 2 s, 1 s apart
+  // inside a group, the rest of the period dark.
+  function parseLight(text) {
+    var m = /^(LFl|Fl|Oc|Iso|Q)(?:\(([\d+]+)\))?\s+\w+\s+([\d.]+)s/.exec(text || "");
+    if (!m) return { period: 10, on: [[0, 0.6], [1.6, 0.6]] };
+    var kind = m[1], period = parseFloat(m[3]) || 10, on = [];
+    if (kind === "Oc") return { period: period, on: [[0, period - 1.5]] };
+    if (kind === "Iso") return { period: period, on: [[0, period / 2]] };
+    var groups = (m[2] || "1").split("+").map(Number);
+    var flash = kind === "LFl" ? 2 : 0.5, t = 0;
+    groups.forEach(function (g, gi) {
+      for (var i = 0; i < g; i++) { on.push([t, flash]); t += flash + 1; }
+      if (gi < groups.length - 1) t += 1.5;
+    });
+    return { period: period, on: on };
+  }
+  // Light intensity 0..1 at time t, with 120 ms ramps so flashes read softly.
+  function lightAt(sched, t) {
+    var x = ((t % sched.period) + sched.period) % sched.period, best = 0;
+    for (var i = 0; i < sched.on.length; i++) {
+      var a = sched.on[i][0], d = sched.on[i][1], r = 0.12;
+      if (x >= a - r && x <= a + d + r) {
+        var v = x < a ? 1 - (a - x) / r : x > a + d ? 1 - (x - a - d) / r : 1;
+        if (v > best) best = v;
+      }
+    }
+    return best;
+  }
+  // Progress through the current flash, for the beam's sweep (0..1, or -1).
+  function flashPhase(sched, t) {
+    var x = ((t % sched.period) + sched.period) % sched.period;
+    for (var i = 0; i < sched.on.length; i++) {
+      var a = sched.on[i][0], d = sched.on[i][1];
+      if (x >= a - 0.12 && x <= a + d + 0.12) return clamp((x - a + 0.12) / (d + 0.24), 0, 1);
+    }
+    return -1;
+  }
+  var HARBOUR = parseLight("Fl W 3s");
+
   var STARS = seeded(56, 7);
   var STREAKS = seeded(44, 19);
 
@@ -74,6 +117,7 @@
     this.last = 0;
     this.w = 0; this.h = 0; this.dpr = 1;
     this.streaks = STREAKS.map(function (s) { return { x: s[0], y: s[1], k: s[2] }; });
+    this.sched = parseLight(opts.light);
     var self = this;
     this._frame = function (ts) { self.frame(ts); };
     this.resize();
@@ -103,6 +147,11 @@
     this.canvas.height = Math.round(h * dpr);
   };
 
+  Scene.prototype.setLight = function (text) {
+    this.sched = parseLight(text);
+    this.drawIfStill();
+  };
+
   // hour: one snapshot hour; limit: boat wave limit (m).
   Scene.prototype.set = function (hour, limit) {
     var p = M.parts(hour.at);
@@ -110,8 +159,14 @@
       hs50: hour.hs_p50, hs90: Math.max(hour.hs_p90, hour.hs_p50),
       wind: hour.wind_p50, dir: hour.wind_dir_deg, period: hour.wave_period_s || 8,
       p: hour.p_danger, clock: p ? p.h + p.mi / 60 : 12, level: hour.level, limit: limit,
-      col: hex(M.beams[hour.level] || M.beams.aman), boat: hour.level === "aman" ? 1 : 0
+      col: hex(M.beams[hour.level] || M.beams.aman)
     };
+    // Where the jukung are: at sea in a safe working hour, pulled up on the
+    // beach when it is dangerous, otherwise moored by the breakwater.
+    var clock = tgt.clock, working = clock >= 3 && clock < 17;
+    tgt.sea = hour.level === "aman" && working ? 1 : 0;
+    tgt.beach = hour.level === "bahaya" ? 1 : 0;
+    tgt.moor = 1 - tgt.sea - tgt.beach;
     this.target = tgt;
     if (!this.cur || this.still) {
       this.cur = Object.assign({}, tgt);
@@ -145,7 +200,7 @@
 
   Scene.prototype.ease = function (dt) {
     var c = this.cur, g = this.target, k = 1 - Math.exp(-dt * 5);
-    ["hs50", "hs90", "wind", "period", "p", "boat"].forEach(function (key) { c[key] += (g[key] - c[key]) * k; });
+    ["hs50", "hs90", "wind", "period", "p", "sea", "moor", "beach"].forEach(function (key) { c[key] += (g[key] - c[key]) * k; });
     // shortest way round the clock and the compass
     var dh = ((g.clock - c.clock + 36) % 24) - 12; c.clock = (c.clock + dh * k + 24) % 24;
     var dd = ((g.dir - c.dir + 540) % 360) - 180; c.dir = (c.dir + dd * k + 360) % 360;
@@ -232,25 +287,30 @@
       layer(k, A50, rgb(mix(haze, seaDeep, 0.2 + 0.22 * k)), edgeCol);
     }
 
+    this.drawHills(ctx, W, H, y0, dl);
     this.drawHeadland(ctx, W, H, y0, dl, sky);
+    this.drawBreakwater(ctx, W, H, y0, dl, t);
 
-    // the boat rides on the third layer; it is only out when the hour is aman
-    if (c.boat > 0.02) {
-      var bxp = W * 0.56, dx = 4;
-      var yb = waveY(2, bxp, A50), yb2 = waveY(2, bxp + dx, A50);
-      var ang = Math.atan2(yb2 - yb, dx);
-      ctx.save();
-      ctx.globalAlpha = c.boat;
-      ctx.translate(bxp, yb - 1);
-      ctx.rotate(ang * 0.8);
-      var bs = Math.max(0.6, H / 320);
-      ctx.fillStyle = rgb(mix(hex("#0B2545"), hex("#1A3A62"), dl));
-      ctx.beginPath();
-      ctx.moveTo(-16 * bs, -4 * bs); ctx.lineTo(16 * bs, -4 * bs); ctx.lineTo(11 * bs, 2 * bs); ctx.lineTo(-12 * bs, 2 * bs); ctx.closePath();
-      ctx.fill();
-      ctx.fillRect(-4 * bs, -9 * bs, 7 * bs, 5 * bs);
-      ctx.fillRect(-0.6 * bs, -17 * bs, 1.2 * bs, 9 * bs);
-      ctx.restore();
+    var boatCol = rgb(mix(hex("#06152A"), hex("#1A3A62"), dl));
+    var sailCol = rgb(mix(hex("#56657A"), hex("#E9E4D6"), dl));
+    // a far boat near the horizon and a near one, both out when safe
+    if (c.sea > 0.02) {
+      ctx.globalAlpha = c.sea;
+      var fx = W * 0.44, fy = waveY(0, fx, A50 * 0.6);
+      this.jukung(ctx, fx, fy, Math.max(0.35, H / 900), 0, true, boatCol, sailCol);
+      var nx = W * 0.57, ny = waveY(2, nx, A50), ny2 = waveY(2, nx + 4, A50);
+      this.jukung(ctx, nx, ny - 1, Math.max(0.7, H / 300), Math.atan2(ny2 - ny, 4) * 0.8, true, boatCol, sailCol);
+      ctx.globalAlpha = 1;
+    }
+    // moored in the lee of the breakwater, bobbing on the inner swell
+    if (c.moor > 0.02) {
+      ctx.globalAlpha = c.moor;
+      var mxs = [0.74, 0.83, 0.92], bw = y0 + (H - y0) * 0.39;
+      for (var mi = 0; mi < mxs.length; mi++) {
+        var bob = this.still ? 0 : Math.sin(t * 1.3 + mi * 2.1) * (1 + c.hs50 * 0.6);
+        this.jukung(ctx, W * mxs[mi], bw + bob, Math.max(0.6, H / 330), bob * 0.02, false, boatCol, sailCol);
+      }
+      ctx.globalAlpha = 1;
     }
 
     // crest band to p90, then the front swell at p50
@@ -286,8 +346,109 @@
       }
     }
 
+    this.drawBeach(ctx, W, H, y0, dl, c, boatCol);
     this.drawLight(ctx, W, H, y0, dl, c, t);
     this.drawWind(ctx, W, H, y0, dl, c, dt || 0);
+  };
+
+  // Hills behind the bay, faint in the haze, so the harbour sits in a bay.
+  Scene.prototype.drawHills = function (ctx, W, H, y0, dl) {
+    var col = mix(hex("#0E2442"), hex("#7E9DB9"), dl);
+    ctx.fillStyle = rgb(col, 0.85);
+    ctx.beginPath();
+    ctx.moveTo(W * 0.3, y0 + 1);
+    var pts = [[0.34, 0.018], [0.42, 0.034], [0.5, 0.028], [0.58, 0.05], [0.66, 0.062], [0.74, 0.044], [0.82, 0.07], [0.9, 0.056], [1.0, 0.08]];
+    for (var i = 0; i < pts.length; i++) ctx.lineTo(W * pts[i][0], y0 - H * pts[i][1]);
+    ctx.lineTo(W, y0 + 1); ctx.closePath(); ctx.fill();
+  };
+
+  // A rubble breakwater running in from the right, with a small harbour
+  // light at its head.
+  Scene.prototype.drawBreakwater = function (ctx, W, H, y0, dl, t) {
+    var top = y0 + (H - y0) * 0.13, bot = y0 + (H - y0) * 0.27, x0 = W * 0.7;
+    var col = mix(hex("#040F1F"), hex("#2B4466"), dl);
+    ctx.fillStyle = rgb(col);
+    ctx.beginPath();
+    ctx.moveTo(x0 - (bot - top) * 0.9, bot);
+    ctx.lineTo(x0, top + 2);
+    var step = Math.max(6, W * 0.012);
+    for (var x = x0; x <= W + step; x += step) {
+      var bump = ((Math.sin(x * 0.37) + Math.sin(x * 0.11)) * 0.5 + 1) * 1.4;
+      ctx.lineTo(x, top - bump);
+    }
+    ctx.lineTo(W, bot); ctx.closePath(); ctx.fill();
+    // harbour light: a short post, lamp flashing white every 3 s
+    var u = (H - y0) / 60, px = x0 + 6 * u;
+    ctx.fillStyle = rgb(mix(hex("#C9CED6"), hex("#F2F0EA"), dl));
+    ctx.fillRect(px - 1.5 * u, top - 14 * u, 3 * u, 12 * u);
+    ctx.fillStyle = rgb(col);
+    ctx.fillRect(px - 1.5 * u, top - 10 * u, 3 * u, 2 * u);
+    var on = this.still ? 0.7 : lightAt(HARBOUR, t + 0.8);
+    ctx.fillStyle = "rgba(244,180,0," + (0.45 + 0.55 * on) + ")";
+    ctx.fillRect(px - 1.2 * u, top - 17 * u, 2.4 * u, 3 * u);
+    if (on > 0.05) {
+      var gr = ctx.createRadialGradient(px, top - 15.5 * u, 0, px, top - 15.5 * u, 9 * u);
+      gr.addColorStop(0, "rgba(244,180,0," + (0.5 * on * (1 - 0.6 * dl)) + ")");
+      gr.addColorStop(1, "rgba(244,180,0,0)");
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(px, top - 15.5 * u, 9 * u, 0, Math.PI * 2); ctx.fill();
+    }
+  };
+
+  // Sand at the foot of the headland; in bahaya the jukung are hauled up here.
+  Scene.prototype.drawBeach = function (ctx, W, H, y0, dl, c, boatCol) {
+    var col = mix(hex("#132033"), hex("#B7A780"), dl * 0.8);
+    ctx.fillStyle = rgb(col);
+    ctx.beginPath();
+    ctx.moveTo(W * 0.2, H);
+    ctx.lineTo(W * 0.2, H - (H - y0) * 0.34);
+    ctx.quadraticCurveTo(W * 0.3, H - (H - y0) * 0.3, W * 0.46, H);
+    ctx.closePath(); ctx.fill();
+    if (c.beach > 0.02) {
+      ctx.globalAlpha = c.beach;
+      var s = Math.max(0.7, H / 290);
+      this.jukung(ctx, W * 0.27, H - (H - y0) * 0.2, s, -0.12, false, boatCol, null);
+      this.jukung(ctx, W * 0.34, H - (H - y0) * 0.08, s * 1.1, -0.2, false, boatCol, null);
+      ctx.globalAlpha = 1;
+    }
+  };
+
+  // A jukung from the side: slender hull with upswept ends, a cadik float in
+  // front of it on two curved bamboo arms, and a triangular sail when out.
+  Scene.prototype.jukung = function (ctx, x, y, s, ang, sail, col, sailCol) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    ctx.fillStyle = col; ctx.strokeStyle = col;
+    // hull
+    ctx.beginPath();
+    ctx.moveTo(-19 * s, -7 * s);
+    ctx.quadraticCurveTo(-15 * s, -1 * s, -9 * s, 0);
+    ctx.lineTo(9 * s, 0);
+    ctx.quadraticCurveTo(15 * s, -1 * s, 20 * s, -8 * s);
+    ctx.lineTo(18 * s, -3 * s);
+    ctx.lineTo(-17 * s, -3 * s);
+    ctx.closePath(); ctx.fill();
+    ctx.fillRect(-15 * s, -4 * s, 30 * s, 2 * s);
+    // cadik: two arched arms and the float, nearer and slightly lower
+    ctx.lineWidth = Math.max(0.8, 1.1 * s);
+    ctx.beginPath();
+    ctx.moveTo(-9 * s, -3.5 * s); ctx.quadraticCurveTo(-11 * s, -7 * s, -12 * s, 2.5 * s);
+    ctx.moveTo(8 * s, -3.5 * s); ctx.quadraticCurveTo(10 * s, -7 * s, 11 * s, 2.5 * s);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-16 * s, 2.6 * s); ctx.lineTo(15 * s, 2.6 * s);
+    ctx.lineWidth = Math.max(1, 1.6 * s);
+    ctx.stroke();
+    if (sail && sailCol) {
+      ctx.fillRect(-0.5 * s, -21 * s, 1.1 * s, 18 * s);
+      ctx.fillStyle = sailCol;
+      ctx.beginPath();
+      ctx.moveTo(0.6 * s, -22 * s);
+      ctx.quadraticCurveTo(9 * s, -14 * s, 13 * s, -4.5 * s);
+      ctx.lineTo(0.6 * s, -4.5 * s);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
   };
 
   Scene.prototype.drawHeadland = function (ctx, W, H, y0, dl) {
@@ -319,24 +480,25 @@
     var night = 1 - dl;
     var lc = [X(0), Y(79)];
 
-    // beam: a slim wedge that rotates; in side view it shortens as it turns away
-    var theta = this.still ? 0.35 : t * (2 * Math.PI / 9);
-    var cs = Math.cos(theta), sn = Math.sin(theta);
-    var dir = cs >= 0 ? 1 : -1;
-    var reach = W * 1.05 * Math.pow(Math.abs(cs), 0.6);
-    var alpha = (0.16 + 0.42 * night) * (0.35 + 0.65 * Math.abs(cs));
-    if (reach > 4) {
-      var aim = Math.atan2((y0 - 6) - lc[1], W * 0.95);
+    // The beam shows while the lantern flashes, sweeping slightly as it
+    // passes the viewer; between flashes only a faint ghost stays at night.
+    var I = this.still ? 1 : lightAt(this.sched, t);
+    var ph = this.still ? 0.5 : flashPhase(this.sched, t);
+    this.intensity = I;
+    var aim = Math.atan2((y0 - 6) - lc[1], W * 0.95) + (ph >= 0 ? (ph - 0.5) * 0.07 : 0);
+    var alpha = (0.14 + 0.46 * night) * I + 0.035 * night;
+    if (alpha > 0.01) {
+      var reach = W * 1.05;
       ctx.save();
       ctx.translate(lc[0], lc[1]);
-      ctx.rotate(dir > 0 ? aim : -aim);
+      ctx.rotate(aim);
       var half0 = 3 * u, halfEnd = half0 + reach * 0.085;
-      var gb = ctx.createLinearGradient(0, 0, dir * reach, 0);
+      var gb = ctx.createLinearGradient(0, 0, reach, 0);
       gb.addColorStop(0, rgb(col, alpha));
       gb.addColorStop(0.65, rgb(col, alpha * 0.3));
       gb.addColorStop(1, rgb(col, 0));
       ctx.beginPath();
-      ctx.moveTo(0, -half0); ctx.lineTo(dir * reach, -halfEnd); ctx.lineTo(dir * reach, halfEnd); ctx.lineTo(0, half0);
+      ctx.moveTo(0, -half0); ctx.lineTo(reach, -halfEnd); ctx.lineTo(reach, halfEnd); ctx.lineTo(0, half0);
       ctx.closePath(); ctx.fillStyle = gb; ctx.fill();
       ctx.restore();
     }
@@ -368,8 +530,8 @@
     ctx.fillRect(X(-9), Y(73), 18 * u, 1 * u);
     ctx.fillRect(X(-9), Y(73), 1 * u, 4 * u);
     ctx.fillRect(X(8), Y(73), 1 * u, 4 * u);
-    // lantern room: glazing lit in the level colour, with mullions
-    ctx.fillStyle = rgb(col);
+    // lantern room: glazing in the level colour, brightest during a flash
+    ctx.fillStyle = rgb(mix(mix(col, hex("#0B2545"), 0.45), col, 0.35 + 0.65 * I));
     ctx.fillRect(X(-5), Y(85), 10 * u, 12 * u);
     ctx.fillStyle = dark;
     ctx.fillRect(X(-5.5), Y(85), 1.2 * u, 12 * u);
@@ -384,7 +546,7 @@
     ctx.fillRect(X(-0.8), Y(98), 1.6 * u, 4 * u);
 
     // glow around the lantern, stronger at night and when the beam faces us
-    var flash = this.still ? 0.6 : Math.max(0, sn) * 0.6 + 0.4;
+    var flash = 0.15 + 0.85 * I;
     var gr = ctx.createRadialGradient(lc[0], lc[1], 0, lc[0], lc[1], 22 * u);
     gr.addColorStop(0, rgb(col, (0.22 + 0.45 * night) * flash));
     gr.addColorStop(1, rgb(col, 0));

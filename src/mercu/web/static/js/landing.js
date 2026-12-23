@@ -26,7 +26,7 @@
   if (hero && host) {
     var tz = M.tz(hero.timezone);
     var hours = hero.boat.hours;
-    var scene = new window.MercuScene(host.querySelector("canvas"));
+    var scene = new window.MercuScene(host.querySelector("canvas"), { light: host.getAttribute("data-light") });
     var r = {
       when: host.querySelector('[data-r="when"]'),
       level: host.querySelector('[data-r="level"]'),
@@ -41,7 +41,7 @@
       var h = hours[idx];
       if (!h) return;
       scene.set(h, hero.boat.wave_limit_m);
-      r.when.textContent = M.dayCompact(h.at) + " · " + M.clock(h.at) + " " + tz;
+      r.when.textContent = M.dayCompact(h.at) + ", " + M.clock(h.at) + " " + tz;
       r.level.textContent = M.word[h.level];
       r.level.className = "level lv-" + h.level;
       r.figs.textContent = M.figs(h);

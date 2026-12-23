@@ -276,3 +276,44 @@ def test_cli_has_web_command() -> None:
 
     with pytest.raises(SystemExit):
         cli.main(["web", "--help"])
+
+
+def test_port_charts_are_deterministic_and_light() -> None:
+    from mercu.ports import PORTS
+    from mercu.web import chart as ch
+
+    for p in PORTS:
+        a = ch.port_chart(p.code, 440, 104, land=0.34, soundings=3, labels=False)
+        ch.port_chart.cache_clear()
+        ch._geometry.cache_clear()
+        b = ch.port_chart(p.code, 440, 104, land=0.34, soundings=3, labels=False)
+        assert a == b
+        assert a.startswith("<svg") and len(a) < 14_000
+        assert ch.LIGHTS[p.code] in a
+    assert ch.coord(-6.987, "lat") == "06°59\u2032 S"
+    assert ch.coord(106.543, "lon") == "106°33\u2032 E"
+
+
+def test_chart_endpoint_and_light_notation_on_pages(client: TestClient) -> None:
+    r = client.get("/peta/sadeng.svg")
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("image/svg+xml")
+    assert "LFl W 8s" in r.text
+    assert client.get("/peta/tidak-ada.svg").status_code == 404
+    guide = client.get("/panduan").text
+    assert "Membaca peta di layar" in guide
+    assert "ilustrasi" in guide
+    body = client.get("/api/snapshot?sumber=ulang&demo=pelabuhanratu-2025-08-04").json()
+    assert body["place"]["light"] == "Fl(2) W 10s 18m 12M"
+
+
+def test_scene_light_table_matches_python() -> None:
+    # The scene parses the notation itself; every port's string must be one
+    # the parser understands.
+    import re
+
+    from mercu.web import chart as ch
+
+    pattern = re.compile(r"^(LFl|Fl|Oc|Iso|Q)(\(([\d+]+)\))?\s+\w+\s+([\d.]+)s")
+    for notation in ch.LIGHTS.values():
+        assert pattern.match(notation), notation

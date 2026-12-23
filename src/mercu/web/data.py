@@ -16,6 +16,7 @@ from typing import Any
 
 from mercu.ports import BOAT_CLASSES, PORTS, Port
 from mercu.risk import DEPART_EARLIEST, DEPART_LATEST, RETURN_LATEST
+from mercu.web.chart import LIGHTS, coord, port_of
 
 Snapshot = dict[str, Any]
 
@@ -368,8 +369,14 @@ def with_views(snap: Snapshot) -> Snapshot:
         }
     issued = issued_local(snap)
     zone = tz_abbr(str(snap["timezone"]))
+    code = str(snap.get("port", ""))
+    place: dict[str, str] = {}
+    if code in PORT_CODES:
+        p = port_of(code)
+        place = {"lat": coord(p.lat, "lat"), "lon": coord(p.lon, "lon"), "light": LIGHTS[code]}
     return snap | {
         "views": views,
+        "place": place,
         "issued_local": issued.isoformat(),
         "issued_text": f"{day_short(issued.date())} {clock(issued)} {zone}",
     }
@@ -544,4 +551,44 @@ def coast_paths() -> list[tuple[str, str]]:
         xy = [project(lon, lat) for lon, lat in pts]
         d = "M" + " L".join(f"{x} {y}" for x, y in xy) + " Z"
         out.append((name, d))
+    return out
+
+
+def graticule() -> list[dict[str, Any]]:
+    """Meridians and parallels every 2 degrees, with labels on the frame edge."""
+    lon_min, lon_max, lat_min, lat_max = MAP_BOUNDS
+    w, h = map_size()
+    out: list[dict[str, Any]] = []
+    lon = int(lon_min) + (int(lon_min) % 2)
+    while lon < lon_max:
+        x, _ = project(lon, lat_max)
+        out.append(
+            {
+                "x1": x,
+                "y1": 0,
+                "x2": x,
+                "y2": h,
+                "label": f"{lon}° E",
+                "lx": x + 5,
+                "ly": 18,
+                "anchor": "start",
+            }
+        )
+        lon += 2
+    lat = -2
+    while lat > lat_min:
+        _, y = project(lon_min, lat)
+        out.append(
+            {
+                "x1": 0,
+                "y1": y,
+                "x2": w,
+                "y2": y,
+                "label": f"{-lat}° S",
+                "lx": 6,
+                "ly": y - 5,
+                "anchor": "start",
+            }
+        )
+        lat -= 2
     return out
