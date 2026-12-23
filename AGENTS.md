@@ -39,32 +39,45 @@ Tahap berikutnya (ditulis jujur di README): SMS dan WhatsApp sungguhan, data pel
 | Data terbuka | Sumber data dan lisensinya dicantumkan (Open-Meteo CC BY 4.0, BMKG) |
 | Tanpa data pribadi berlebih | Nelayan cukup nama panggilan dan nomor perahu; lokasi tidak dilacak |
 
-## 4. Tumpukan
+## 4. Teknologi
 
-| Lapisan | Pilihan |
-|---|---|
-| Bahasa | Python 3.13, dikelola dengan `uv` |
-| Data | Polars, DuckDB untuk analisis; Postgres untuk aplikasi |
-| Sumber | Open-Meteo Marine (gelombang, periode, arah) dan Forecast (angin), BMKG maritim untuk peringatan resmi |
-| ML | LightGBM *quantile* + kalibrasi isotonik (scikit-learn); baseline: model global mentah dan persistensi |
-| Evaluasi | Backtest bergulir per musim, CRPS, Brier score, diagram reliabilitas |
-| API dan web | FastAPI + Jinja + htmx, peta MapLibre; PWA supaya terbuka di ponsel dengan sinyal lemah |
-| Penjadwal | Tugas berkala (APScheduler) menarik prakiraan baru tiap 6 jam |
-| Uji | pytest, hypothesis, ruff, mypy strict |
-| Notebook | `research/` berisi notebook yang bersih dan bisa diulang, diekspor ke HTML untuk README |
+Versi dicek di PyPI dan npm lewat `uv.lock` pada 23 Des 2026.
+
+| Bagian | Teknologi | Versi | Kenapa |
+|---|---|---|---|
+| Bahasa | Python, uv | 3.13, 0.11 | Ekosistem data dan ML; lingkungan terkunci |
+| Data | Polars | 2.2 | Join dan agregasi per jam per pelabuhan tanpa pandas |
+| Sumber | Open-Meteo Marine, Archive (ERA5), Previous Runs | API | Gratis, CC BY 4.0, ada arsip prakiraan angin berjangka |
+| Model | LightGBM kuantil | 4.7 | Kuantil 10/50/90 langsung, cepat di CPU, deterministik |
+| Kalibrasi | scikit-learn, regresi isotonik | 1.10 | Peluang terkalibrasi per jenis perahu |
+| Web | FastAPI, Jinja2, htmx, uvicorn | 0.168, 3.1, 2.0, 0.58 | Server sumber kebenaran, tanpa build JavaScript |
+| Penyimpanan aplikasi | SQLite (kabar pulang) | bawaan | Cukup untuk simulasi; Postgres sesuai ERD bila multi-organisasi |
+| Uji | pytest, hypothesis, ruff, mypy strict, Playwright | 9.2, 6.177, 0.17, 2.5 | Uji properti, konsol bersih, tangkapan layar |
+
+### Fitur kompleks yang dipamerkan
+
+1. Koreksi lokal dengan LightGBM kuantil terhadap reanalisis ERA5, plus kalibrasi isotonik pada jam yang disisihkan.
+2. Backtest bergulir per kuartal 2025 terhadap prakiraan mentah dan klimatologi (pinball loss, Brier, reliabilitas).
+3. Putar ulang hari lampau tanpa melihat masa depan, dan uji terhadap 21 kecelakaan yang diberitakan.
+4. Ambang per perahu dan per pesisir, jendela berangkat-pulang harian, alasan dalam bahasa sehari-hari.
+5. Adegan mercusuar dan pita pasang 72 jam yang digerakkan data, PWA yang tetap terbuka tanpa sinyal.
+
+Belum dibuat (ditulis jujur di README): tarikan otomatis peringatan BMKG, SMS/WhatsApp sungguhan, data pelampung, sinyal relatif per bulan, penjadwal berkala di server.
 
 ## 5. Struktur repo
 
 ```
 Mercu/
   src/mercu/
-    ingest/        tarik data Open-Meteo, BMKG
-    features/      fitur per pelabuhan per jam
-    models/        latih, kalibrasi, simpan versi
-    risk/          peluang → tingkat → jendela aman, alasan
-    api/           FastAPI + templat
-  research/        notebook backtest dan kalibrasi
-  data/            cache kecil yang boleh di-commit (ringkasan, bukan mentah)
+    ingest/        tarik data Open-Meteo, dataset per jam
+    features.py    fitur gelombang dan angin
+    models/        model kuantil, kalibrasi, backtest
+    risk.py        peluang → tingkat → jendela aman, alasan
+    live.py        prakiraan 72 jam, simpan dan muat model, arsip
+    replay.py      putar ulang, uji kejadian
+    web/           FastAPI + templat + aset
+  research/        laporan backtest dan kejadian
+  data/            ringkasan dan putar ulang demo (mentah tidak di-commit)
   tests/
   docs/
 ```

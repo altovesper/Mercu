@@ -36,7 +36,7 @@ Untuk nelayan perahu kecil yang harus memutuskan berangkat atau tidak sebelum su
 4. **Model:** LightGBM kuantil (10, 50, 90) untuk koreksi lokal → distribusi → P(Hs > ambang) dan P(angin > ambang), lalu kalibrasi isotonik per jangka.
 5. **Gabungan risiko:** P(bahaya) = 1 − (1 − P_gelombang)(1 − P_angin) sebagai pendekatan awal, korelasi diuji di backtest.
 6. **Evaluasi:** backtest bergulir (latih di masa lalu, uji di musim berikutnya); CRPS, Brier, diagram reliabilitas, dibandingkan dengan model global mentah.
-7. **Alasan:** kontribusi fitur (SHAP ringkas) diterjemahkan ke kalimat templat.
+7. **Alasan:** pendorong yang melewati 20% (angin, gelombang, periode yang memendek) diterjemahkan ke kalimat templat, yang terkuat lebih dulu.
 
 ## 5. Bahasa
 
