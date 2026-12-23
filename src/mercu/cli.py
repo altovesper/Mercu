@@ -1,4 +1,4 @@
-"""Command line: `mercu ingest` builds the dataset, `mercu backtest` scores it."""
+"""Command line: ingest, backtest, train and forecast."""
 
 from __future__ import annotations
 
@@ -22,7 +22,54 @@ def main(argv: list[str] | None = None) -> int:
     bt = sub.add_parser("backtest", help="rolling backtest of the correction models")
     bt.add_argument("--year", type=int, default=2025)
     bt.add_argument("--data", type=Path, default=Path("data"))
+    tr = sub.add_parser("train", help="fit the live models on all history")
+    tr.add_argument("--data", type=Path, default=Path("data"))
+    fc = sub.add_parser("forecast", help="fetch the next 72 hours and write data/live/*.json")
+    fc.add_argument("--data", type=Path, default=Path("data"))
     args = parser.parse_args(argv)
+
+    if args.command == "train":
+        import polars as pl
+
+        from mercu import live
+
+        models = {
+            p.code: live.train_port(pl.read_parquet(args.data / "raw" / f"{p.code}.parquet"), p)
+            for p in PORTS
+        }
+        live.save(models, args.data / "models")
+        print(f"model disimpan di {args.data / 'models'}")
+
+    if args.command == "forecast":
+        import json
+        from datetime import UTC, datetime
+
+        from mercu import live
+
+        models, trained_at = live.load(args.data / "models")
+        now = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
+        out = args.data / "live"
+        out.mkdir(parents=True, exist_ok=True)
+        client = Client.default()
+        for p in PORTS:
+            raw = live.fetch(client, p)
+            live.archive(raw, p, now, args.data / "archive")
+            snap = live.snapshot(raw, p, models[p.code], now, trained_at)
+            (out / f"{p.code}.json").write_text(json.dumps(snap, ensure_ascii=False), "utf-8")
+        print(f"prakiraan ditulis ke {out}")
+
+    if args.command == "backtest":
+        import polars as pl
+
+        from mercu.models import backtest
+
+        raw_by_port = {p: pl.read_parquet(args.data / "raw" / f"{p.code}.parquet") for p in PORTS}
+        scores, rel = backtest.run(raw_by_port, args.year)
+        summary = args.data / "summary"
+        summary.mkdir(parents=True, exist_ok=True)
+        scores.write_csv(summary / "backtest.csv")
+        rel.write_csv(summary / "reliability.csv")
+        print(backtest.headline(scores))
 
     if args.command == "ingest":
         ports = tuple(port(code) for code in args.port) if args.port else PORTS
