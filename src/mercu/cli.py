@@ -1,4 +1,4 @@
-"""Command line: `mercu ingest` rebuilds the dataset from Open-Meteo."""
+"""Command line: `mercu ingest` builds the dataset, `mercu backtest` scores it."""
 
 from __future__ import annotations
 
@@ -19,6 +19,9 @@ def main(argv: list[str] | None = None) -> int:
     ingest.add_argument("--end", type=date.fromisoformat, default=date(2025, 12, 31))
     ingest.add_argument("--port", action="append", help="port code; repeat for more")
     ingest.add_argument("--out", type=Path, default=Path("data"))
+    bt = sub.add_parser("backtest", help="rolling backtest of the correction models")
+    bt.add_argument("--year", type=int, default=2025)
+    bt.add_argument("--data", type=Path, default=Path("data"))
     args = parser.parse_args(argv)
 
     if args.command == "ingest":
