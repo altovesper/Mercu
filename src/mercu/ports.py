@@ -21,6 +21,9 @@ class Port:
     # from this side come straight in; it feeds the onshore features later.
     coast_bearing_deg: int
     timezone: str
+    # "samudra": open to the Indian Ocean, where 1.25 to 2.5 m long-period
+    # swell is sailed every day; "tertutup": the Java Sea and Makassar Strait.
+    exposure: str = "tertutup"
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,6 +34,8 @@ class BoatClass:
     wave_hs_m: float
     wind_kt: float
     source: str
+    # One BMKG band up for coasts open to the ocean swell.
+    wave_hs_ocean_m: float = 0.0
 
 
 PORTS: tuple[Port, ...] = (
@@ -44,6 +49,7 @@ PORTS: tuple[Port, ...] = (
         106.52,
         225,
         "Asia/Jakarta",
+        "samudra",
     ),
     Port(
         "karangsong",
@@ -77,6 +83,7 @@ PORTS: tuple[Port, ...] = (
         110.80,
         180,
         "Asia/Jakarta",
+        "samudra",
     ),
     Port(
         "prigi",
@@ -88,6 +95,7 @@ PORTS: tuple[Port, ...] = (
         111.73,
         180,
         "Asia/Jakarta",
+        "samudra",
     ),
     Port(
         "pasangkayu",
@@ -104,11 +112,20 @@ PORTS: tuple[Port, ...] = (
 
 # BMKG's advisory thresholds for small fishing boats; the motor classes use
 # BMKG's barge figures as the next step up until a better source is found.
+# On ocean-facing coasts the wave limit moves one BMKG category up (sedang
+# 1.25-2.5 m is the everyday swell there), otherwise every hour would be
+# "bahaya" and the warning would mean nothing.
 BOAT_CLASSES: tuple[BoatClass, ...] = (
-    BoatClass("jukung", "Perahu jukung", 3, 1.25, 15, "Imbauan BMKG untuk perahu nelayan"),
-    BoatClass("motor_5gt", "Perahu motor 5 GT", 5, 1.5, 16, "Imbauan BMKG untuk tongkang"),
-    BoatClass("motor_10gt", "Kapal motor 10 GT", 10, 2.0, 20, "Interpolasi tongkang dan feri BMKG"),
+    BoatClass("jukung", "Perahu jukung", 3, 1.25, 15, "Imbauan BMKG untuk perahu nelayan", 2.5),
+    BoatClass("motor_5gt", "Perahu motor 5 GT", 5, 1.5, 16, "Imbauan BMKG untuk tongkang", 3.0),
+    BoatClass(
+        "motor_10gt", "Kapal motor 10 GT", 10, 2.0, 20, "Interpolasi tongkang dan feri BMKG", 3.5
+    ),
 )
+
+
+def wave_limit(boat: BoatClass, p: Port) -> float:
+    return boat.wave_hs_ocean_m if p.exposure == "samudra" else boat.wave_hs_m
 
 
 def port(code: str) -> Port:
