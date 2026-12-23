@@ -1,7 +1,7 @@
 /* Offline shell: the app screen and the last snapshots stay readable
    on a dock with no signal. Pages and data are network-first; static
    files are cache-first (their URLs carry a version). */
-const VERSION = "mercu-v3";
+const VERSION = "mercu-v4";
 const SHELL = [
   "/app",
   "/static/css/mercu.css?v=3",

@@ -159,8 +159,8 @@ div.scene-now { display: flex; align-items: center; gap: 12px; }
 .foot-brand { display: flex; gap: 16px; align-items: center; }
 .foot-emblem { width: 96px; height: 96px; flex: none; }
 .foot-scripta { display: flex; gap: 14px; align-items: flex-start; }
-.scripta-tile { flex: none; width: 56px; height: 56px; background: #0A0F18; border: 1px solid #2A3D5C; border-radius: var(--r); display: grid; place-items: center; }
-.scripta-tile img { width: 40px; height: 40px; }
+.scripta-tile { flex: none; width: 48px; height: 48px; display: grid; place-items: center; }
+.scripta-tile img { width: 48px; height: 46px; }
 .foot-credit p + p { margin-top: 8px; }
 @media (max-width: 860px) { .foot-grid { grid-template-columns: 1fr; gap: 24px; } }
 
@@ -407,8 +407,8 @@ dialog.sheet::backdrop { background: rgba(7, 26, 51, 0.6); }
 .closing-chart .chart path { stroke: #4F8580; }
 .closing h2 { font-size: 1.75rem; }
 .closing p { margin-top: 6px; max-width: 60ch; color: var(--ink-2); }
-.closing .scripta-tile { width: 72px; height: 72px; }
-.closing .scripta-tile img { width: 52px; height: 52px; }
+.closing .scripta-tile { width: 64px; height: 64px; }
+.closing .scripta-tile img { width: 64px; height: 61px; }
 @media (max-width: 860px) { .closing { grid-template-columns: 1fr; padding: 24px; } }
 
 /* ------------------------------------------------------------- page bands */

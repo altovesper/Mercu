@@ -24,7 +24,7 @@ from mercu.web.trips import SAMPLE_ID, Trip, Trips, status
 
 HERE = Path(__file__).parent
 STATIC = HERE / "static"
-ASSET_V = "3"
+ASSET_V = "4"
 PAGE_SIZE = 5
 
 
