@@ -1,18 +1,21 @@
 {% extends "base.html" %}
 {% block title %}Kabar pulang · Mercu{% endblock %}
 {% block main %}
-<div class="wrap narrow">
-  <div class="page-head">
+<section class="band band-page">
+  <div class="band-chart" aria-hidden="true">{{ chart(port_code, 1440, 420, land=0.12, night=True) }}</div>
+  <div class="wrap narrow band-inner page-head">
     <div>
-      <p class="eyebrow">Kabar pulang · demo</p>
+      <p class="page-kicker">Kabar pulang, demo</p>
       <h1>Saya berangkat</h1>
       <p>Catat jam berangkat dan rencana pulang. Mercu membuat satu tautan untuk keluarga yang menunjukkan keadaan Bapak/Ibu dan laut. Tidak ada SMS atau pesan yang dikirim; tautannya Bapak/Ibu bagikan sendiri.</p>
     </div>
   </div>
-
-  <form class="panel panel-body" method="post" action="/pulang" novalidate>
+  <div class="shore" aria-hidden="true"></div>
+</section>
+<div class="wrap narrow">
+  <form class="card trip-form" method="post" action="/pulang" novalidate>
     {% if error %}
-    <div class="form-error" role="alert" style="margin-bottom:16px">{{ icon('triangle-alert') }}<span>{{ error }}</span></div>
+    <div class="form-error" role="alert">{{ icon('triangle-alert') }}<span>{{ error }}</span></div>
     {% endif %}
     <div class="trip-grid">
       <div class="field">

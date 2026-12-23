@@ -3,78 +3,81 @@
 {% block main %}
 
 {# 1. Yang kami tawarkan #}
-<section class="hero" aria-labelledby="hero-title">
-  <div class="wrap">
-    <div class="hero-top">
-      <div>
-        <p class="eyebrow">Proyek contoh SCRIPTA Team · 6 pelabuhan · 72 jam</p>
-        <h1 id="hero-title" style="margin-top:12px">Jam aman melaut, untuk perahu Bapak/Ibu.</h1>
-      </div>
-      <div>
-        <p class="lede">Prakiraan laut memberi rentang gelombang per wilayah. Nelayan perlu tahu <strong>jam berapa boleh berangkat dan harus pulang sebelum jam berapa</strong>. Mercu menjawabnya per jenis perahu, per pelabuhan, dengan peluang yang sudah diuji.</p>
-        <div class="btn-row">
-          <a class="btn" href="/app">{{ icon('sailboat') }}Buka aplikasi</a>
-          <a class="btn btn-line" href="#cara-kerja">Lihat cara kerjanya</a>
-        </div>
-      </div>
-    </div>
-
-    {% if hero %}
-    <figure class="hero-frame" style="margin:0" aria-labelledby="hero-cap">
-      <div class="scene scene-hero" id="hero-scene">
-        <canvas aria-hidden="true"></canvas>
-        <div class="scene-readout" aria-live="off">
-          <p class="when" data-r="when">{{ day_compact(parse_local(hero.boat.hours[0].at)) }} · {{ hero.boat.hours[0].at[11:16] | replace(':', '.') }} WIB</p>
-          <p class="level lv-{{ hero.boat.hours[0].level }}" data-r="level">{{ level_word[hero.boat.hours[0].level] }}</p>
-          <p class="figs" data-r="figs">Gelombang {{ hs_range(hero.boat.hours[0].hs_p50, hero.boat.hours[0].hs_p90) }} m</p>
-        </div>
-        <div class="scene-controls">
-          <button class="btn btn-round" type="button" id="hero-play" aria-label="Putar ulang 72 jam">{{ icon('play') }}</button>
-        </div>
-      </div>
-      <div id="hero-strip"></div>
-      <div class="legend" aria-hidden="true">
-        <span><i class="sw sw-aman"></i>Aman</span>
-        <span><i class="sw sw-waspada"></i>Waspada</span>
-        <span><i class="sw sw-bahaya"></i>Bahaya</span>
-        <span><i class="ln ln-dash"></i>Batas perahu</span>
-        <span><i class="ln ln-obs"></i>Yang terjadi (ERA5)</span>
-        <span><i class="ln-inc"></i>Kejadian</span>
-      </div>
-      <figcaption class="hero-caption" id="hero-cap">
-        <span><strong>Putar ulang, perahu jukung, PPN Pelabuhanratu, 4–6 Agu 2025.</strong> Model hanya melihat data sebelum 4 Agu. {{ hero.incident.summary if hero.incident else '' }} Sekitar 22.00 WIB, 5 Agu ({{ hero.incident.source if hero.incident else '' }}).</span>
-        <a href="/app?sumber=ulang&amp;demo={{ hero.demo_id }}&amp;perahu=jukung">Buka di aplikasi {{ icon('arrow-right') }}</a>
-      </figcaption>
-      <script type="application/json" id="hero-data">{{ hero | tojson }}</script>
-    </figure>
-    {% endif %}
+{% set pl = place('pelabuhanratu') %}
+<section class="band band-hero" aria-labelledby="hero-title">
+  <div class="band-chart" aria-hidden="true">{{ chart('pelabuhanratu', 1440, 760, land=0.1, night=True) }}</div>
+  {% if hero %}
+  <div class="band-scene scene" id="hero-scene" data-light="{{ pl.light }}">
+    <canvas aria-hidden="true"></canvas>
   </div>
+  {% endif %}
+  <div class="wrap band-inner">
+    <div class="band-copy">
+      <p class="where">Teluk Pelabuhanratu <span class="mono coords">{{ pl.lat }}  {{ pl.lon }}</span></p>
+      <h1 id="hero-title">Jam aman melaut, untuk perahu Bapak/Ibu.</h1>
+      <p class="lede">Prakiraan laut memberi rentang gelombang per wilayah. Nelayan perlu tahu <strong>jam berapa boleh berangkat dan harus pulang sebelum jam berapa</strong>. Mercu menjawabnya per jenis perahu, per pelabuhan, dengan peluang yang sudah diuji.</p>
+      <div class="btn-row">
+        <a class="btn btn-beam" href="/app">{{ icon('sailboat') }}Buka aplikasi</a>
+        <a class="btn btn-ghost" href="#cara-kerja">Lihat cara kerjanya</a>
+      </div>
+      {% if hero %}
+      <div class="scene-now" id="hero-now" aria-live="off">
+        <button class="btn btn-ghost btn-round" type="button" id="hero-play" aria-label="Putar ulang 72 jam">{{ icon('play') }}</button>
+        <p>Di gambar: <span data-r="when">{{ day_compact(parse_local(hero.boat.hours[0].at)) }}, {{ hero.boat.hours[0].at[11:16] | replace(':', '.') }} WIB</span>, laut <span class="level lv-{{ hero.boat.hours[0].level }}" data-r="level">{{ level_word[hero.boat.hours[0].level] }}</span>. <span data-r="figs">Gelombang {{ hs_range(hero.boat.hours[0].hs_p50, hero.boat.hours[0].hs_p90) }} m</span></p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="shore" aria-hidden="true"></div>
 </section>
+
+{% if hero %}
+<section class="wrap hero-replay" aria-labelledby="hero-cap-title">
+  <figure class="card hero-tide">
+    <div class="card-head">
+      <h2 class="card-title" id="hero-cap-title">Putar ulang 72 jam, perahu jukung, 4–6 Agu 2025</h2>
+      <span class="block-sub">suar <span class="mono light-code">{{ pl.light }}</span></span>
+    </div>
+    <div id="hero-strip"></div>
+    <div class="legend" aria-hidden="true">
+      <span><i class="sw sw-aman"></i>Aman</span>
+      <span><i class="sw sw-waspada"></i>Waspada</span>
+      <span><i class="sw sw-bahaya"></i>Bahaya</span>
+      <span><i class="ln ln-dash"></i>Batas perahu</span>
+      <span><i class="ln ln-obs"></i>Yang terjadi (ERA5)</span>
+      <span><i class="ln-inc"></i>Kejadian</span>
+    </div>
+    <figcaption class="hero-caption" id="hero-cap">
+      <span><strong>PPN Pelabuhanratu.</strong> Model hanya melihat data sebelum 4 Agu. {{ hero.incident.summary if hero.incident else '' }} Sekitar 22.00 WIB, 5 Agu ({{ hero.incident.source if hero.incident else '' }}).</span>
+      <a href="/app?sumber=ulang&amp;demo={{ hero.demo_id }}&amp;perahu=jukung">Buka di aplikasi {{ icon('arrow-right') }}</a>
+    </figcaption>
+    <script type="application/json" id="hero-data">{{ hero | tojson }}</script>
+  </figure>
+  <p class="chart-margin">Proyek contoh SCRIPTA Team. Garis pantai, kedalaman, dan suar digambar sendiri sebagai ilustrasi, bukan untuk navigasi.</p>
+</section>
+{% endif %}
 
 {# 2. Yang bisa dilakukan #}
 <section class="section" aria-labelledby="fitur-title">
   <div class="wrap">
-    <div class="section-head">
-      <p class="eyebrow">Yang bisa dilakukan</p>
-      <div>
-        <h2 id="fitur-title">Satu jawaban per perahu, alasan yang bisa dibaca, dan kabar untuk keluarga.</h2>
-      </div>
+    <div class="sec-head">
+      <p class="sec-mark">{{ beam() }}Yang bisa dilakukan</p>
+      <h2 id="fitur-title">Satu jawaban per perahu, alasan yang bisa dibaca, dan kabar untuk keluarga.</h2>
     </div>
 
     {% if crops.boats %}
     <article class="feature">
       <div class="feature-text">
-        <p class="eyebrow">01 · Jendela aman per perahu</p>
-        <h3>Laut yang sama, jawaban berbeda untuk tiap perahu.</h3>
+                <h3>Laut yang sama, jawaban berbeda untuk tiap perahu.</h3>
         <p>Batas gelombang dan angin tergantung ukuran perahu. Di pantai yang menghadap samudra, batasnya naik satu kategori BMKG karena alun panjang setinggi 1,25 sampai 2,5 m dilayari setiap hari.</p>
         <p>Contoh di samping adalah keluaran asli untuk Pelabuhanratu, Selasa 5 Agustus 2025.</p>
       </div>
-      <div class="feature-ui" aria-label="Contoh keluaran per perahu">
-        <p class="eyebrow" style="margin-bottom:14px">PPN Pelabuhanratu · Sel, 5 Agu 2025</p>
+      <div class="feature-ui card plate" aria-label="Contoh keluaran per perahu">
+        <p class="plate-label">PPN Pelabuhanratu, Sel, 5 Agu 2025</p>
         <div class="boat-compare">
           {% for b in crops.boats %}
           <div class="row">
-            <div><span class="name">{{ b.name }}</span><span class="limit">batas {{ num(b.limit, 2) }} m · paling buruk {{ level_word[b.row.level] | lower if b.row.level else '' }}</span></div>
+            <div><span class="name">{{ b.name }}</span><span class="limit">batas <span class="mono">{{ num(b.limit, 2) }}</span> m, paling buruk {{ level_word[b.row.level] | lower if b.row.level else '' }}</span></div>
             <p class="say {% if not b.row.window %}lv-{{ b.row.level }}{% endif %}">{{ b.row.note if b.row.window else 'Tidak ada jendela aman hari itu.' }}</p>
           </div>
           {% endfor %}
@@ -87,21 +90,20 @@
     {% set h = crops.hour %}
     <article class="feature">
       <div class="feature-text">
-        <p class="eyebrow">02 · Peluang dan alasan</p>
-        <h3>Bukan satu angka, tapi peluang yang jujur.</h3>
+                <h3>Bukan satu angka, tapi peluang yang jujur.</h3>
         <p>Model memberi rentang gelombang (p10, p50, p90), lalu peluang melewati batas perahu. Peluang itu dikalibrasi: dari semua jam yang diberi sekitar 70%, sekitar 70% memang terjadi.</p>
         <p>Setiap jam yang tidak aman punya alasan dalam kalimat biasa.</p>
       </div>
-      <div class="feature-ui" aria-label="Contoh rincian satu jam">
-        <p class="eyebrow">Sel, 5 Agu 2025 · 18.00 WIB · Perahu jukung</p>
-        <p class="lv-{{ h.level }}" style="font:600 2rem/1.1 var(--display);margin:8px 0 14px">{{ level_word[h.level] }}</p>
+      <div class="feature-ui card plate" aria-label="Contoh rincian satu jam">
+        <p class="plate-label">Perahu jukung, Sel, 5 Agu 2025, <span class="mono">18.00</span> WIB</p>
+        <p class="level-word lv-{{ h.level }}">{{ level_word[h.level] }}</p>
         <dl class="facts">
           <div><dt>Peluang melewati batas</dt><dd>{{ (h.p_danger * 100) | round | int }}%</dd></div>
           <div><dt>Gelombang p50–p90</dt><dd>{{ hs_range(h.hs_p50, h.hs_p90) }} m<small>batas {{ num(crops.hour_limit, 2) }} m</small></dd></div>
           <div><dt>Angin</dt><dd>{{ h.wind_p50 | round | int }} knot<small>dari {{ compass(h.wind_dir_deg) }}</small></dd></div>
           <div><dt>Yang terjadi (ERA5)</dt><dd>{{ num(h.observed_hs) }} m</dd></div>
         </dl>
-        <ul class="reasons" style="margin-top:14px">{% for r in h.reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+        <ul class="reasons">{% for r in h.reasons %}<li>{{ r }}</li>{% endfor %}</ul>
       </div>
     </article>
     {% endif %}
@@ -110,37 +112,36 @@
     {% set st = crops.trip_status %}
     <article class="feature">
       <div class="feature-text">
-        <p class="eyebrow">03 · Kabar pulang</p>
-        <h3>Keluarga tahu kapan perlu khawatir, dan apa yang harus dilakukan.</h3>
+                <h3>Keluarga tahu kapan perlu khawatir, dan apa yang harus dilakukan.</h3>
         <p>Nelayan menekan "Saya berangkat". Keluarga membuka satu tautan yang menunjukkan jam berangkat, rencana pulang, dan keadaan laut. Bila sudah satu jam lewat dan laut tidak aman, tautan itu berubah menjadi peringatan dengan langkah yang jelas.</p>
         <p>Di demo ini tidak ada SMS atau pesan sungguhan yang dikirim.</p>
       </div>
-      <div class="feature-ui" aria-label="Contoh tampilan keluarga">
-        <p class="eyebrow">Tautan keluarga · Sel, 5 Agu 2025 · {{ clock(crops.trip_at) }} WIB</p>
-        <p class="lv-bahaya" style="font:600 1.5rem/1.2 var(--display);margin-top:8px">{{ st.headline }}</p>
-        <p class="muted" style="margin-top:8px">{{ st.detail }}</p>
-        <ol style="margin:12px 0 0;padding-left:20px">{% for s in st.steps %}<li>{{ s }}</li>{% endfor %}</ol>
-        <p style="margin-top:14px"><a href="/pulang/contoh?now={{ crops.trip_at.isoformat(timespec='minutes') }}">Buka contoh kabar pulang {{ icon('arrow-right') }}</a></p>
+      <div class="feature-ui card plate" aria-label="Contoh tampilan keluarga">
+        <p class="plate-label">Tautan keluarga, Sel, 5 Agu 2025, <span class="mono">{{ clock(crops.trip_at) }}</span> WIB</p>
+        <p class="family-head lv-bahaya">{{ st.headline }}</p>
+        <p class="muted">{{ st.detail }}</p>
+        <ol class="steps">{% for s in st.steps %}<li>{{ s }}</li>{% endfor %}</ol>
+        <p class="plate-link"><a href="/pulang/contoh?now={{ crops.trip_at.isoformat(timespec='minutes') }}">Buka contoh kabar pulang {{ icon('arrow-right') }}</a></p>
       </div>
     </article>
     {% endif %}
 
-    <h3 style="font-size:1.25rem;margin:40px 0 16px">Siapa memakai yang mana</h3>
+    <h3 class="surfaces-title">Siapa memakai yang mana</h3>
     <div class="surfaces">
       <div class="surface">
-        <p class="eyebrow">Ponsel · aplikasi web (PWA)</p>
+        <p class="surface-kind">Ponsel, aplikasi web (PWA)</p>
         <h3>Nelayan</h3>
         <p class="who">Membuka Mercu pukul 03.00 di dermaga dengan sinyal lemah. Pelabuhan dan perahu terakhir sudah terpilih; kartu besar langsung memberi jawaban. Tetap terbuka saat luring dengan prakiraan terakhir.</p>
         <a class="where" href="/app">/app</a>
       </div>
       <div class="surface">
-        <p class="eyebrow">Ponsel · satu tautan</p>
+        <p class="surface-kind">Ponsel, satu tautan</p>
         <h3>Keluarga</h3>
         <p class="who">Tidak perlu memasang apa pun. Tautan kabar pulang menunjukkan jam berangkat, rencana pulang, dan keadaan laut sekarang.</p>
         <a class="where" href="/pulang/contoh">/pulang/contoh</a>
       </div>
       <div class="surface">
-        <p class="eyebrow">Desktop · dasbor</p>
+        <p class="surface-kind">Desktop, dasbor</p>
         <h3>Ketua kelompok</h3>
         <p class="who">Melihat enam pelabuhan dan tiga jenis perahu untuk besok di satu layar, lalu menyalin ringkasan pendek untuk grup anggota.</p>
         <a class="where" href="/kelompok">/kelompok</a>
@@ -150,18 +151,19 @@
 </section>
 
 {# 3. Bukti #}
-<section class="section" aria-labelledby="bukti-title">
+<section class="section section-tinted" aria-labelledby="bukti-title">
+  <div class="ground-chart" aria-hidden="true">{{ chart('prigi', 1440, 900, land=0.05, night=True) }}</div>
   <div class="wrap">
-    <div class="section-head">
-      <p class="eyebrow">Bukti</p>
+    <div class="sec-head">
+      <p class="sec-mark">{{ beam() }}Bukti</p>
       <div>
         <h2 id="bukti-title">Diuji pada hari-hari ketika perahu benar-benar celaka.</h2>
         <p>Setiap putar ulang memakai model yang hanya dilatih dengan data sebelum hari itu. Garis gelap adalah yang terjadi menurut reanalisis ERA5. Hasilnya ditulis apa adanya, termasuk yang meleset.</p>
       </div>
     </div>
     <div class="proof">
-      <div class="panel">
-        <div class="panel-body">
+      <div class="proof-main card">
+        <div>
           <div class="proof-pick" role="group" aria-label="Pilih kejadian">
             {% for p in proof %}
             <button type="button" data-demo="{{ p.id }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ p.label }}</button>
@@ -173,7 +175,7 @@
           {% for p in proof %}<script type="application/json" id="proof-{{ p.id }}">{{ p.snapshot | tojson }}</script>{% endfor %}
         </div>
       </div>
-      <div class="panel stats" aria-label="Angka dari backtest">
+      <div class="stats card" aria-label="Angka dari backtest">
         <div class="stat"><span class="big">−78%</span><span class="what">galat kuantil gelombang dibanding angka mentah aplikasi prakiraan (0,031 m lawan 0,140 m), perahu jukung, 2025.</span></div>
         <div class="stat"><span class="big">−53%</span><span class="what">Brier score gelombang dibanding klimatologi bulanan (0,0149 lawan 0,0320).</span></div>
         <div class="stat"><span class="big">4 dari 4</span><span class="what">hari kejadian dengan gelombang ERA5 di atas 2,5 m di pantai selatan ditandai bahaya, tanpa melihat ke belakang.</span></div>
@@ -187,14 +189,12 @@
 {# 4. Cara kerjanya #}
 <section class="section" id="cara-kerja" aria-labelledby="cara-title">
   <div class="wrap">
-    <div class="section-head">
-      <p class="eyebrow">Cara kerjanya</p>
-      <div>
-        <h2 id="cara-title">Prakiraan global, dikoreksi untuk titik pelabuhan, dikalibrasi per perahu.</h2>
-      </div>
+    <div class="sec-head">
+      <p class="sec-mark">{{ beam() }}Cara kerjanya</p>
+      <h2 id="cara-title">Prakiraan global, dikoreksi untuk titik pelabuhan, dikalibrasi per perahu.</h2>
     </div>
     <div class="how">
-      <div class="panel panel-body">
+      <div>
         <ol class="pipeline">
           <li><div><strong>Data terbuka</strong><p>Tiga tahun data per jam (2023 sampai 2025) untuk enam titik lepas pantai dari Open-Meteo: gelombang, periode, arah, angin, prakiraan angin H-1 dan H-2, dan reanalisis ERA5 sebagai kebenaran.</p></div></li>
           <li><div><strong>Koreksi lokal</strong><p>LightGBM kuantil (p10, p50, p90) belajar selisih antara angka aplikasi prakiraan dan ERA5 di tiap titik. Di Pelabuhanratu angka mentah hampir satu meter terlalu rendah.</p></div></li>
@@ -203,16 +203,17 @@
           <li><div><strong>Web ringan</strong><p>Python, FastAPI, Jinja, dan htmx. Prakiraan baru ditulis sebagai JSON kecil; halaman tetap terbuka saat luring berkat service worker.</p></div></li>
         </ol>
       </div>
-      <div class="panel" style="display:flex;flex-direction:column">
-        <div class="panel-head"><h3>Diagram reliabilitas</h3><span class="eyebrow">Gelombang · jukung · 2025</span></div>
-        <div class="panel-body rel" style="flex:1">
-          {% if reliability %}
-          {% set S = 240 %}
+      <div class="rel-wrap">
+        <h3 class="rel-title">Diagram reliabilitas <span>gelombang, perahu jukung, 2025</span></h3>
+        {% if reliability %}
+        {% set S = 240 %}
+        <div class="card rel">
+          <div>
           <svg viewBox="-34 -8 {{ S + 46 }} {{ S + 40 }}" role="img" aria-label="Peluang yang diramalkan dibanding yang terjadi. Titik dekat garis diagonal berarti peluang terkalibrasi.">
-            <rect x="0" y="0" width="{{ S }}" height="{{ S }}" fill="#fff" stroke="#CDD3DC"/>
+            <rect x="0" y="0" width="{{ S }}" height="{{ S }}" fill="#fff" stroke="#8C97A8"/>
             {% for g in [0.25, 0.5, 0.75] %}
-            <line x1="{{ g * S }}" x2="{{ g * S }}" y1="0" y2="{{ S }}" stroke="#EEF0F3"/>
-            <line y1="{{ S - g * S }}" y2="{{ S - g * S }}" x1="0" x2="{{ S }}" stroke="#EEF0F3"/>
+            <line x1="{{ g * S }}" x2="{{ g * S }}" y1="0" y2="{{ S }}" stroke="#DCE7EC"/>
+            <line y1="{{ S - g * S }}" y2="{{ S - g * S }}" x1="0" x2="{{ S }}" stroke="#DCE7EC"/>
             {% endfor %}
             <line x1="0" y1="{{ S }}" x2="{{ S }}" y2="0" stroke="#8C97A8" stroke-dasharray="4 4"/>
             <polyline fill="none" stroke="#0B2545" stroke-width="1.75" points="{% for r in reliability %}{{ (r.forecast * S) | round(1) }},{{ (S - r.observed * S) | round(1) }} {% endfor %}"/>
@@ -225,15 +226,16 @@
             {% endfor %}
             <text x="{{ S / 2 }}" y="{{ S + 30 }}" text-anchor="middle">diramalkan</text>
           </svg>
-          <p class="small muted" style="margin-top:10px">Sumbu tegak: yang terjadi. Dari 20% sampai 90%, hampir semua kelompok berada dalam 12 poin dari garis; kelompok 50–60% hanya berisi 48 jam.</p>
-          {% else %}
-          <p class="muted">Ringkasan reliabilitas belum tersedia. Jalankan backtest untuk membuatnya.</p>
-          {% endif %}
+          </div>
         </div>
+        <p class="small muted rel-note">Sumbu tegak: yang terjadi. Dari 20% sampai 90%, hampir semua kelompok berada dalam 12 poin dari garis; kelompok 50–60% hanya berisi 48 jam.</p>
+        {% else %}
+        <p class="muted">Ringkasan reliabilitas belum tersedia. Jalankan backtest untuk membuatnya.</p>
+        {% endif %}
       </div>
     </div>
-    <div class="panel panel-body" style="margin-top:24px">
-      <h3 style="font-size:1.125rem;margin-bottom:10px">Batas yang jujur</h3>
+    <div class="honest">
+      <h3>Batas yang jujur</h3>
       <ul class="limits">
         <li>ERA5 adalah rata-rata sel 30 km, bukan pelampung. Puncak lokal, ombak pecah di karang dan muara, dan badai singkat tidak terlihat.</li>
         <li>Tidak ada arsip prakiraan gelombang lama, jadi kemampuan model di jangka 1 sampai 3 hari belum bisa diukur. Setiap prakiraan yang diambil Mercu kini disimpan untuk itu.</li>
@@ -247,8 +249,9 @@
 {# 5. Penutup SCRIPTA #}
 <section class="section" aria-labelledby="penutup-title">
   <div class="wrap">
-    <div class="closing on-dark">
-      <span class="scripta-tile"><img src="/static/brand/scripta-logo-192.png" alt="SCRIPTA" width="52" height="52"></span>
+    <div class="closing">
+      <div class="closing-chart" aria-hidden="true">{{ chart('sadeng', 1200, 260, land=0.16, night=True) }}</div>
+      <span class="scripta-tile"><img src="/static/brand/scripta-logo-navy-192.png" alt="SCRIPTA" width="64" height="61"></span>
       <div>
         <h2 id="penutup-title">Proyek contoh oleh SCRIPTA Team</h2>
         <p>Mercu dibuat untuk menunjukkan cara kami merancang produk dari data: riset, model, uji jujur, sampai aplikasi yang dipakai di dermaga. Butuh yang serupa untuk organisasi Anda?</p>

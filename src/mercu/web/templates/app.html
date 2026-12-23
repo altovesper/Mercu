@@ -2,118 +2,126 @@
 {% block title %}Aplikasi · Mercu{% endblock %}
 {% macro decision_card(v, boat_code) -%}
   {% set dec = v.decision %}
-  <p class="eyebrow" data-k="eyebrow">{{ snapshot.boats[boat_code].name }} · {{ snapshot.name }}</p>
-  <p class="greet" data-k="greet">{{ dec.heading }}</p>
+  <p class="greet" data-k="greet">{{ dec.heading | replace('Bapak/Ibu, untuk', 'Untuk') }}</p>
   <p class="say {% if dec.tone in ['waspada', 'bahaya'] %}lv-{{ dec.tone }}{% endif %}" data-k="say">{{ dec.sentence }}</p>
   <p class="follow" data-k="follow" {% if not dec.follow %}hidden{% endif %}>{{ dec.follow }}</p>
 {%- endmacro %}
 {% macro day_rows(v) -%}
   {% for r in v.days %}
-  <li><span class="d">{{ r.label }}<small>{{ r.date }}</small></span><span>{{ r.note }}</span><span class="lvl {% if r.level %}lv-{{ r.level }}{% endif %}">{{ level_word[r.level] if r.level else '–' }}</span></li>
+  <li><span class="d">{{ r.label }}<small>{{ r.date }}</small></span><span class="n">{{ r.note }}</span><span class="lvl {% if r.level %}lv-{{ r.level }}{% endif %}">{{ level_word[r.level] if r.level else '–' }}</span></li>
   {% endfor %}
 {%- endmacro %}
 {% block main %}
-<div class="wrap app-grid" id="app"
-     data-source="{{ source }}" data-port="{{ port_code }}" data-boat="{{ boat }}" data-demo="{{ demo_id }}">
-  <div class="app-side">
-    <section class="panel panel-body app-controls" aria-label="Pilih data, pelabuhan, dan perahu">
-      <div class="seg" role="group" aria-label="Sumber data">
-        <button type="button" data-source="terkini" aria-pressed="{{ 'true' if source == 'terkini' else 'false' }}">{{ icon('waves') }}Prakiraan terkini</button>
-        <button type="button" data-source="ulang" aria-pressed="{{ 'true' if source == 'ulang' else 'false' }}">{{ icon('history') }}Putar ulang kejadian</button>
-      </div>
-      <div class="pickers" style="margin-top:12px">
-        <div class="field" data-for="terkini" {% if source == 'ulang' %}hidden{% endif %}>
-          <label for="pick-port">Pelabuhan</label>
-          <select class="select" id="pick-port">
-            {% for p in ports %}<option value="{{ p.code }}" {% if p.code == port_code %}selected{% endif %}>{{ short_names[p.code] }}</option>{% endfor %}
-          </select>
-        </div>
-        <div class="field wide" data-for="ulang" {% if source != 'ulang' %}hidden{% endif %}>
-          <label for="pick-demo">Kejadian</label>
-          <select class="select" id="pick-demo">
-            {% for dm in demos %}<option value="{{ dm.id }}" {% if dm.id == demo_id %}selected{% endif %}>{{ dm.label }}{% if dm.when %} · {{ dm.when }}{% endif %}</option>{% endfor %}
-          </select>
-        </div>
-        <div class="field" id="boat-field">
-          <label for="pick-boat">Perahu</label>
-          <select class="select" id="pick-boat">
-            {% for b in boats %}<option value="{{ b.code }}" {% if b.code == boat %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
-          </select>
-        </div>
-      </div>
-    </section>
-
-    <section class="panel decision {% if snapshot %}tone-{{ snapshot.views[boat].decision.tone }}{% endif %}" id="decision" aria-live="polite" aria-label="Keputusan">
-      {% if snapshot %}
-        {{ decision_card(snapshot.views[boat], boat) }}
-        <div class="meta">
-          <p class="notice">{{ icon('triangle-alert') }}<span><strong>Peringatan BMKG dan syahbandar selalu didahulukan.</strong> Prakiraan bisa salah. "Aman" artinya laut di wilayah ini di bawah batas perahu, bukan jaminan perjalanan selamat.</span></p>
-        </div>
-        <div class="btn-row" data-k="actions" {% if source == 'ulang' %}hidden{% endif %}>
-          <a class="btn" id="depart-link" href="/pulang?pelabuhan={{ port_code }}&amp;perahu={{ boat }}">{{ icon('send') }}Saya berangkat</a>
-        </div>
-      {% else %}
-        <div class="empty" style="padding:4px 0">
-          <p class="eyebrow">{{ short_names[port_code] }}</p>
-          <h2>Prakiraan terkini belum tersedia.</h2>
-          <p>Server ini belum menyimpan prakiraan untuk pelabuhan ini. Prakiraan biasanya diperbarui tiap 6 jam. Sementara itu, lihat putar ulang kejadian nyata.</p>
-          <button class="btn" type="button" data-source="ulang">{{ icon('history') }}Putar ulang kejadian</button>
-        </div>
-      {% endif %}
-    </section>
-
-    <section class="panel app-days" id="days-panel" {% if not snapshot %}hidden{% endif %}>
-      <div class="panel-head"><h2>Hari-hari berikutnya</h2><span class="eyebrow">Jam 02.00–17.00</span></div>
-      <ul class="days" id="days">{% if snapshot %}{{ day_rows(snapshot.views[boat]) }}{% endif %}</ul>
-    </section>
-
-    <p class="small muted app-note" id="data-note">{% if snapshot %}{% if snapshot.replay %}Putar ulang {{ snapshot.name }}. Model hanya dilatih dengan data sebelum {{ day_short(parse_local(snapshot.replay.date ~ 'T00:00')) }}.{% else %}Prakiraan dibuat {{ snapshot.issued_text }}. Diperbarui tiap 6 jam.{% endif %}{% endif %}</p>
-  </div>
-
-  <div class="app-main">
-    <div class="scene scene-app app-scene" id="app-scene" {% if not snapshot %}hidden{% endif %}>
+{% set pc = snapshot.port if snapshot else port_code %}
+{% set pl = place(pc) %}
+{% set ptz = snapshot.timezone if snapshot else port_tz(pc) %}
+<div id="app" data-source="{{ source }}" data-port="{{ port_code }}" data-boat="{{ boat }}" data-demo="{{ demo_id }}">
+  <section class="band band-app {% if snapshot %}tone-{{ snapshot.views[boat].decision.tone }}{% endif %}" id="decision" aria-label="Keputusan">
+    <div class="band-chart" id="band-chart" data-port="{{ pc }}" aria-hidden="true">{{ chart(pc, 1440, 640, land=0.1, night=True) }}</div>
+    <div class="band-scene scene" id="app-scene" data-light="{{ pl.light }}" {% if not snapshot %}hidden{% endif %}>
       <canvas aria-hidden="true"></canvas>
-      <div class="scene-readout">
-        <p class="when" data-r="when"></p>
-        <p class="level" data-r="level"></p>
+    </div>
+    <div class="wrap band-inner">
+      <div class="band-copy">
+        <p class="hello" data-k="hello" data-tz="{{ ptz }}">{{ greeting(ptz) }}</p>
+        <p class="where"><span data-k="port-name">{{ snapshot.name if snapshot else short_names[port_code] }}</span> <span class="mono coords" data-k="port-pos">{{ pl.lat }}  {{ pl.lon }}</span></p>
+        <div class="decision-body" id="decision-body" aria-live="polite">
+        {% if snapshot %}
+          {{ decision_card(snapshot.views[boat], boat) }}
+          <div class="btn-row" data-k="actions" {% if source == 'ulang' %}hidden{% endif %}>
+            <a class="btn btn-beam" id="depart-link" href="/pulang?pelabuhan={{ port_code }}&amp;perahu={{ boat }}">{{ icon('send') }}Saya berangkat</a>
+          </div>
+          <p class="notice">{{ icon('triangle-alert') }}<span><strong>Peringatan BMKG dan syahbandar selalu didahulukan.</strong> Prakiraan bisa salah. "Aman" artinya laut di wilayah ini di bawah batas perahu, bukan jaminan perjalanan selamat.</span></p>
+        {% else %}
+          <div class="empty">
+            <h2>Prakiraan terkini belum tersedia.</h2>
+            <p>Server ini belum menyimpan prakiraan untuk pelabuhan ini. Prakiraan biasanya diperbarui tiap 6 jam. Sementara itu, lihat putar ulang kejadian nyata.</p>
+            <button class="btn btn-beam" type="button" data-source="ulang">{{ icon('history') }}Putar ulang kejadian</button>
+          </div>
+        {% endif %}
+        </div>
+        <p class="scene-now" id="scene-now" aria-live="off" {% if not snapshot %}hidden{% endif %}>Di gambar: <span data-r="when"></span>, laut <span class="level" data-r="level"></span>. <span class="light-code mono" data-k="light">{{ pl.light }}</span></p>
       </div>
     </div>
+    <div class="shore" aria-hidden="true"></div>
+  </section>
 
-    <section class="panel panel-body app-strip" id="strip-panel" {% if not snapshot %}hidden{% endif %}>
-      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:10px">
-        <h2 style="font-size:1.0625rem">72 jam ke depan</h2>
-        <span class="eyebrow" id="strip-sub">{% if snapshot %}{{ snapshot.boats[boat].name }}{% endif %}</span>
-      </div>
-      <div id="app-strip"></div>
-      <div class="legend" aria-hidden="true">
-        <span><i class="sw sw-aman"></i>Aman</span>
-        <span><i class="sw sw-waspada"></i>Waspada</span>
-        <span><i class="sw sw-bahaya"></i>Bahaya</span>
-        <span><i class="ln ln-dash"></i>Batas perahu</span>
-        <span data-k="obs" {% if not (snapshot and snapshot.replay) %}hidden{% endif %}><i class="ln ln-obs"></i>Yang terjadi (ERA5)</span>
-        <span data-k="inc" {% if not (snapshot and snapshot.incident and snapshot.incident.at) %}hidden{% endif %}><i class="ln-inc"></i>Kejadian</span>
-      </div>
-      <div class="hour-line" id="hour-line" aria-live="off">
-        <span class="when" data-h="when"></span>
-        <span class="lvl" data-h="lvl"></span>
-        <span class="figs" data-h="figs"></span>
-        <button type="button" class="btn btn-line" id="open-sheet">{{ icon('info') }}Rincian jam ini</button>
-      </div>
-    </section>
+  <div class="wrap app-grid">
+    <div class="app-side">
+      <section class="card app-controls" aria-label="Pilih data, pelabuhan, dan perahu">
+        <h2 class="card-title">Pelabuhan dan perahu</h2>
+        <div class="seg" role="group" aria-label="Sumber data">
+          <button type="button" data-source="terkini" aria-pressed="{{ 'true' if source == 'terkini' else 'false' }}">{{ icon('waves') }}Prakiraan terkini</button>
+          <button type="button" data-source="ulang" aria-pressed="{{ 'true' if source == 'ulang' else 'false' }}">{{ icon('history') }}Putar ulang kejadian</button>
+        </div>
+        <div class="pickers">
+          <div class="field" data-for="terkini" {% if source == 'ulang' %}hidden{% endif %}>
+            <label for="pick-port">Pelabuhan</label>
+            <select class="select" id="pick-port">
+              {% for p in ports %}<option value="{{ p.code }}" {% if p.code == port_code %}selected{% endif %}>{{ short_names[p.code] }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="field wide" data-for="ulang" {% if source != 'ulang' %}hidden{% endif %}>
+            <label for="pick-demo">Kejadian</label>
+            <select class="select" id="pick-demo">
+              {% for dm in demos %}<option value="{{ dm.id }}" {% if dm.id == demo_id %}selected{% endif %}>{{ dm.label }}{% if dm.when %} · {{ dm.when }}{% endif %}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="field" id="boat-field">
+            <label for="pick-boat">Perahu</label>
+            <select class="select" id="pick-boat">
+              {% for b in boats %}<option value="{{ b.code }}" {% if b.code == boat %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <p class="small muted app-note" id="data-note">{% if snapshot %}{% if snapshot.replay %}Putar ulang {{ snapshot.name }}. Model hanya dilatih dengan data sebelum {{ day_short(parse_local(snapshot.replay.date ~ 'T00:00')) }}.{% else %}Prakiraan dibuat {{ snapshot.issued_text }}. Diperbarui tiap 6 jam.{% endif %}{% endif %}</p>
+      </section>
 
-    <section class="callout app-replay" id="replay-info" {% if not (snapshot and snapshot.incident) %}hidden{% endif %}>
-      {{ icon('history') }}
-      <div>
-        <strong>Yang terjadi:</strong> <span data-k="inc-text">{% if snapshot and snapshot.incident %}{{ snapshot.incident.summary }} ({{ snapshot.incident.source }}){% endif %}</span>
-        <p class="small muted" style="margin-top:4px">Garis gelap di garis waktu adalah tinggi gelombang menurut reanalisis ERA5 untuk jam-jam itu.</p>
-      </div>
-    </section>
+
+      <section class="callout app-replay" id="replay-info" {% if not (snapshot and snapshot.incident) %}hidden{% endif %}>
+        {{ icon('history') }}
+        <div>
+          <strong>Yang terjadi:</strong> <span data-k="inc-text">{% if snapshot and snapshot.incident %}{{ snapshot.incident.summary }} ({{ snapshot.incident.source }}){% endif %}</span>
+          <p class="small muted">Garis gelap di garis waktu adalah tinggi gelombang menurut reanalisis ERA5 untuk jam-jam itu.</p>
+        </div>
+      </section>
+    </div>
+
+    <div class="app-main">
+      <section class="card app-strip" id="strip-panel" {% if not snapshot %}hidden{% endif %}>
+        <div class="card-head">
+          <h2 class="card-title">72 jam ke depan</h2>
+          <span class="block-sub" id="strip-sub">{% if snapshot %}{{ snapshot.boats[boat].name }}{% endif %}</span>
+        </div>
+        <p class="card-lede">Geser garis waktu: mercusuar dan laut di atas ikut berubah.</p>
+        <div id="app-strip"></div>
+        <div class="legend" aria-hidden="true">
+          <span><i class="sw sw-aman"></i>Aman</span>
+          <span><i class="sw sw-waspada"></i>Waspada</span>
+          <span><i class="sw sw-bahaya"></i>Bahaya</span>
+          <span><i class="ln ln-dash"></i>Batas perahu</span>
+          <span data-k="obs" {% if not (snapshot and snapshot.replay) %}hidden{% endif %}><i class="ln ln-obs"></i>Yang terjadi (ERA5)</span>
+          <span data-k="inc" {% if not (snapshot and snapshot.incident and snapshot.incident.at) %}hidden{% endif %}><i class="ln-inc"></i>Kejadian</span>
+        </div>
+        <div class="hour-line" id="hour-line" aria-live="off">
+          <span class="when" data-h="when"></span>
+          <span class="lvl" data-h="lvl"></span>
+          <span class="figs" data-h="figs"></span>
+          <button type="button" class="btn btn-line" id="open-sheet">{{ icon('info') }}Rincian jam ini</button>
+        </div>
+      </section>
+
+      <section class="card app-days" id="days-panel" {% if not snapshot %}hidden{% endif %}>
+        <div class="card-head"><h2 class="card-title">Hari-hari berikutnya</h2><span class="block-sub">jam <span class="mono">02.00–17.00</span></span></div>
+        <ul class="days" id="days">{% if snapshot %}{{ day_rows(snapshot.views[boat]) }}{% endif %}</ul>
+      </section>
+    </div>
   </div>
 </div>
 
 <dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
   <div class="sheet-head">
-    <h2 id="sheet-title" class="mono" style="font-size:0.9375rem;font-weight:500"></h2>
+    <h2 id="sheet-title" class="sheet-title"></h2>
     <button class="btn btn-quiet btn-round" type="button" id="sheet-close" aria-label="Tutup rincian">{{ icon('x') }}</button>
   </div>
   <div class="sheet-body" id="sheet-body"></div>
@@ -121,11 +129,10 @@
 
 <template id="tpl-skeleton">
   <div aria-hidden="true">
-    <div class="skel skel-line" style="width:45%"></div>
-    <div class="skel skel-line" style="width:70%"></div>
-    <div class="skel skel-big" style="margin-top:14px"></div>
-    <div class="skel skel-big" style="width:60%;margin-top:8px"></div>
-    <div class="skel skel-line" style="width:80%;margin-top:18px"></div>
+    <div class="skel skel-line w40"></div>
+    <div class="skel skel-big"></div>
+    <div class="skel skel-big w60"></div>
+    <div class="skel skel-line w80"></div>
   </div>
   <p class="visually-hidden">Memuat prakiraan…</p>
 </template>

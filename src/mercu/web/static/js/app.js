@@ -26,15 +26,15 @@
   try { state.snap = JSON.parse(($("app-data") || {}).textContent || "null"); } catch (e) { state.snap = null; }
 
   var els = {
-    decision: $("decision"), days: $("days"), daysPanel: $("days-panel"), note: $("data-note"),
+    decision: $("decision"), body: $("decision-body"), chart: $("band-chart"), now: $("scene-now"), hello: document.querySelector('[data-k="hello"]'), days: $("days"), daysPanel: $("days-panel"), note: $("data-note"),
     scene: $("app-scene"), stripPanel: $("strip-panel"), stripSub: $("strip-sub"),
     replay: $("replay-info"), port: $("pick-port"), boat: $("pick-boat"), demo: $("pick-demo"),
     sheet: $("sheet"), sheetBody: $("sheet-body"), sheetTitle: $("sheet-title")
   };
-  var scene = new window.MercuScene(els.scene.querySelector("canvas"));
+  var scene = new window.MercuScene(els.scene.querySelector("canvas"), { light: els.scene.getAttribute("data-light"), mirror: true });
   var readout = {
-    when: els.scene.querySelector('[data-r="when"]'),
-    level: els.scene.querySelector('[data-r="level"]')
+    when: els.now.querySelector('[data-r="when"]'),
+    level: els.now.querySelector('[data-r="level"]')
   };
   var line = {
     when: document.querySelector('[data-h="when"]'),
@@ -61,21 +61,54 @@
     try { history.replaceState(null, "", "/app" + q); } catch (e) { /* file or sandbox */ }
   }
 
+  // A greeting by the port's own clock: subuh, pagi, siang, sore, malam.
+  function greet(timezone) {
+    if (!els.hello) return;
+    var h = new Date().getHours();
+    try {
+      h = parseInt(new Intl.DateTimeFormat("en-GB", { timeZone: timezone, hour: "2-digit", hour12: false }).format(new Date()), 10) % 24;
+    } catch (e) { /* keep the device clock */ }
+    var part = h >= 3 && h < 5 ? "subuh" : h >= 5 && h < 11 ? "pagi" : h >= 11 && h < 15 ? "siang" : h >= 15 && h < 18 ? "sore" : "malam";
+    els.hello.textContent = "Selamat " + part + ", Bapak/Ibu.";
+  }
+  function bandClass(tone) { return "band band-app" + (tone ? " tone-" + tone : ""); }
+
   // ---------------------------------------------------------------- render
+  // The chart band, corner labels and lantern rhythm belong to the port.
+  function renderPlace() {
+    var s = state.snap, pl = s.place || {};
+    var name = document.querySelector('[data-k="port-name"]');
+    var pos = document.querySelector('[data-k="port-pos"]');
+    var light = document.querySelector('[data-k="light"]');
+    if (name) name.textContent = s.name;
+    if (pos && pl.lat) pos.textContent = pl.lat + "  " + pl.lon;
+    if (light && pl.light) light.textContent = pl.light;
+    if (pl.light) { scene.setLight(pl.light); els.scene.setAttribute("data-light", pl.light); }
+    if (s.timezone) greet(s.timezone);
+    var code = s.port;
+    if (els.chart && code && els.chart.getAttribute("data-port") !== code) {
+      els.chart.setAttribute("data-port", code);
+      fetch("/peta/" + encodeURIComponent(code) + ".svg?w=1440&h=640&malam=1").then(function (r) {
+        return r.ok ? r.text() : "";
+      }).then(function (svg) {
+        if (svg && els.chart.getAttribute("data-port") === code) els.chart.innerHTML = svg;
+      }).catch(function () { /* keep the previous contours */ });
+    }
+  }
+
   function renderDecision() {
-    var v = state.snap.views[state.boat], dec = v.decision, b = boat();
-    els.decision.className = "panel decision tone-" + dec.tone;
+    var v = state.snap.views[state.boat], dec = v.decision;
+    els.decision.className = bandClass(dec.tone);
     var say = dec.tone === "waspada" || dec.tone === "bahaya" ? ' lv-' + dec.tone : "";
-    els.decision.innerHTML =
-      '<p class="eyebrow">' + esc(b.name + " · " + state.snap.name) + "</p>" +
-      '<p class="greet">' + esc(dec.heading) + "</p>" +
+    els.body.innerHTML =
+      '<p class="greet">' + esc(dec.heading.replace("Bapak/Ibu, untuk", "Untuk")) + "</p>" +
       '<p class="say' + say + '">' + esc(dec.sentence) + "</p>" +
       (dec.follow ? '<p class="follow">' + esc(dec.follow) + "</p>" : "") +
-      '<div class="meta"><p class="notice">' + ICON_ALERT + '<span><strong>Peringatan BMKG dan syahbandar selalu didahulukan.</strong> Prakiraan bisa salah. "Aman" artinya laut di wilayah ini di bawah batas perahu, bukan jaminan perjalanan selamat.</span></p></div>' +
       (state.source === "ulang" ? "" :
-        '<div class="btn-row"><a class="btn" href="/pulang?pelabuhan=' + esc(state.port) + "&amp;perahu=" + esc(state.boat) + '">' + ICON_SEND + "Saya berangkat</a></div>");
+        '<div class="btn-row"><a class="btn btn-beam" href="/pulang?pelabuhan=' + esc(state.port) + "&amp;perahu=" + esc(state.boat) + '">' + ICON_SEND + "Saya berangkat</a></div>") +
+      '<p class="notice">' + ICON_ALERT + '<span><strong>Peringatan BMKG dan syahbandar selalu didahulukan.</strong> Prakiraan bisa salah. "Aman" artinya laut di wilayah ini di bawah batas perahu, bukan jaminan perjalanan selamat.</span></p>';
     els.days.innerHTML = v.days.map(function (r) {
-      return '<li><span class="d">' + esc(r.label) + "<small>" + esc(r.date) + "</small></span><span>" + esc(r.note) +
+      return '<li><span class="d">' + esc(r.label) + "<small>" + esc(r.date) + "</small></span><span class=\"n\">" + esc(r.note) +
         '</span><span class="lvl' + (r.level ? " lv-" + r.level : "") + '">' + (r.level ? M.word[r.level] : "–") + "</span></li>";
     }).join("");
   }
@@ -94,7 +127,8 @@
 
   function render() {
     var s = state.snap, b = boat();
-    els.daysPanel.hidden = false; els.scene.hidden = false; els.stripPanel.hidden = false;
+    els.daysPanel.hidden = false; els.scene.hidden = false; els.stripPanel.hidden = false; els.now.hidden = false;
+    renderPlace();
     renderDecision();
     renderNote();
     els.stripSub.textContent = b.name;
@@ -120,7 +154,7 @@
     var h = b.hours[state.i];
     if (!h) return;
     scene.set(h, b.wave_limit_m);
-    var when = M.dayCompact(h.at) + " · " + M.clock(h.at) + " " + tz();
+    var when = M.dayCompact(h.at) + ", " + M.clock(h.at) + " " + tz();
     readout.when.textContent = when;
     readout.level.textContent = M.word[h.level];
     readout.level.className = "level lv-" + h.level;
@@ -132,34 +166,36 @@
 
   function skeleton() {
     var tpl = $("tpl-skeleton");
-    els.decision.className = "panel decision";
-    els.decision.innerHTML = tpl ? tpl.innerHTML : "";
+    els.decision.className = bandClass("");
+    els.body.innerHTML = tpl ? tpl.innerHTML : "";
     els.days.innerHTML = '<li aria-hidden="true"><div class="skel skel-line"></div><div class="skel skel-line"></div><div></div></li>' +
       '<li aria-hidden="true"><div class="skel skel-line"></div><div class="skel skel-line"></div><div></div></li>';
     els.decision.setAttribute("aria-busy", "true");
   }
 
   function emptyLive() {
-    els.decision.className = "panel decision";
-    els.decision.innerHTML =
-      '<div class="empty" style="padding:4px 0"><p class="eyebrow">' + esc(els.port.options[els.port.selectedIndex].text) + "</p>" +
+    els.decision.className = bandClass("");
+    var nm = document.querySelector('[data-k="port-name"]');
+    if (nm) nm.textContent = els.port.options[els.port.selectedIndex].text;
+    els.body.innerHTML =
+      '<div class="empty">' +
       "<h2>Prakiraan terkini belum tersedia.</h2>" +
       "<p>Server ini belum menyimpan prakiraan untuk pelabuhan ini. Prakiraan biasanya diperbarui tiap 6 jam. Sementara itu, lihat putar ulang kejadian nyata.</p>" +
-      '<button class="btn" type="button" data-source="ulang">Putar ulang kejadian</button></div>';
+      '<button class="btn btn-beam" type="button" data-source="ulang">Putar ulang kejadian</button></div>';
     hideData();
   }
 
   function failed(msg) {
-    els.decision.className = "panel decision err";
-    els.decision.innerHTML =
-      '<div class="empty" style="padding:4px 0"><h2>Prakiraan tidak bisa dimuat.</h2><p>' + esc(msg) + "</p>" +
-      '<button class="btn" type="button" id="retry">' + ICON_RETRY + "Coba lagi</button></div>";
+    els.decision.className = bandClass("err");
+    els.body.innerHTML =
+      '<div class="empty"><h2>Prakiraan tidak bisa dimuat.</h2><p>' + esc(msg) + "</p>" +
+      '<button class="btn btn-beam" type="button" id="retry">' + ICON_RETRY + "Coba lagi</button></div>";
     hideData();
     $("retry").addEventListener("click", load);
   }
 
   function hideData() {
-    els.daysPanel.hidden = true; els.scene.hidden = true; els.stripPanel.hidden = true; els.replay.hidden = true;
+    els.daysPanel.hidden = true; els.scene.hidden = true; els.now.hidden = true; els.stripPanel.hidden = true; els.replay.hidden = true;
     els.note.textContent = "";
     els.decision.removeAttribute("aria-busy");
   }
@@ -208,23 +244,23 @@
     var b = boat();
     if (!b) return;
     var h = b.hours[state.i];
-    els.sheetTitle.textContent = M.dayShort(h.at) + " · " + M.clock(h.at) + " " + tz();
+    els.sheetTitle.innerHTML = esc(M.dayShort(h.at)) + ', <span class="mono">' + M.clock(h.at) + "</span> " + esc(tz());
     var limit = b.wave_limit_m;
     var obs = "";
     if (h.observed_hs != null) {
       var over = h.observed_hs > limit;
-      obs = '<div class="truth"><p class="eyebrow">Yang terjadi menurut ERA5</p><p style="margin-top:4px">Gelombang <span class="mono">' + M.num(h.observed_hs, 2) +
+      obs = '<div class="truth"><p class="label">Yang terjadi menurut ERA5</p><p>Gelombang <span class="mono">' + M.num(h.observed_hs, 2) +
         " m</span>, angin <span class=\"mono\">" + Math.round(h.observed_wind) + " knot</span>. " +
         (over ? '<strong class="lv-bahaya">Di atas batas ' + esc(b.name.toLowerCase()) + ".</strong>" : "Di bawah batas " + esc(b.name.toLowerCase()) + ".") + "</p></div>";
     }
     var reasons = h.reasons && h.reasons.length
-      ? '<div><p class="eyebrow" style="margin-bottom:6px">Alasan</p><ul class="reasons">' + h.reasons.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ul></div>"
+      ? '<div><p class="label">Alasan</p><ul class="reasons">' + h.reasons.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ul></div>"
       : '<p class="muted">Gelombang dan angin diperkirakan di bawah batas ' + esc(b.name.toLowerCase()) + ".</p>";
     var rot = (h.wind_dir_deg + 180) % 360;
     els.sheetBody.innerHTML =
-      '<div><p class="eyebrow">' + esc(b.name + " · " + state.snap.name) + '</p><p class="level-big lv-' + h.level + '" style="margin-top:6px">' + M.word[h.level] + "</p></div>" +
+      '<div><p class="label">' + esc(b.name) + ", " + esc(state.snap.name) + '</p><p class="level-big lv-' + h.level + '">' + M.word[h.level] + "</p></div>" +
       '<dl class="facts">' +
-      "<div><dt>Peluang melewati batas</dt><dd>" + M.pct(h.p_danger) + "<small>gelombang " + M.pct(h.p_wave) + " · angin " + M.pct(h.p_wind) + "</small></dd></div>" +
+      "<div><dt>Peluang melewati batas</dt><dd>" + M.pct(h.p_danger) + "<small>gelombang " + M.pct(h.p_wave) + ", angin " + M.pct(h.p_wind) + "</small></dd></div>" +
       "<div><dt>Gelombang p50–p90</dt><dd>" + M.range(h.hs_p50, h.hs_p90) + " m<small>batas " + M.num(limit, 2) + " m</small></dd></div>" +
       '<div><dt>Angin</dt><dd><span style="display:inline-flex;align-items:center;gap:6px">' + Math.round(h.wind_p50) + ' knot<svg class="icon" aria-hidden="true" style="transform:rotate(' + rot + 'deg)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg></span><small>dari ' + M.compass(h.wind_dir_deg) + ", batas " + Math.round(b.wind_limit_kt) + " knot</small></dd></div>" +
       "<div><dt>Periode gelombang</dt><dd>" + M.num(h.wave_period_s, 1) + " detik<small>" + (h.wave_period_s >= 12 ? "alun panjang" : h.wave_period_s >= 8 ? "sedang" : "pendek dan rapat") + "</small></dd></div>" +

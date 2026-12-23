@@ -18,12 +18,13 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from mercu.ports import BOAT_CLASSES, PORTS, port, wave_limit
 from mercu.risk import DISCLAIMER, compass
+from mercu.web import chart as ch
 from mercu.web import data as d
 from mercu.web.trips import SAMPLE_ID, Trip, Trips, status
 
 HERE = Path(__file__).parent
 STATIC = HERE / "static"
-ASSET_V = "1"
+ASSET_V = "4"
 PAGE_SIZE = 5
 
 
@@ -46,12 +47,60 @@ def asset(path: str) -> str:
     return f"/static/{path}?v={ASSET_V}"
 
 
+def chart(code: str, w: int, h: int, **opts: Any) -> Markup:
+    """Inline the chart ground for one port (see chart.py)."""
+    if "exclude" in opts:
+        opts["exclude"] = tuple(tuple(r) for r in opts["exclude"])
+    return Markup(ch.port_chart(code, w, h, **opts))
+
+
+BEAM = (
+    '<svg class="beam" viewBox="0 0 18 11" aria-hidden="true" focusable="false">'
+    '<path d="M0 0h4.6L9 6.4 13.4 0H18L9 11z" fill="#F4B400"/></svg>'
+)
+
+
+def beam() -> Markup:
+    """The two beams of the M suar mark, used as a section marker."""
+    return Markup(BEAM)
+
+
+def place(code: str) -> dict[str, str]:
+    """Coordinates and light characteristic for a port, as printed on the pages."""
+    p = ch.port_of(code)
+    return {
+        "lat": ch.coord(p.lat, "lat"),
+        "lon": ch.coord(p.lon, "lon"),
+        "light": ch.LIGHTS.get(code, ""),
+    }
+
+
 def boat_name(code: str) -> str:
     return next(b.name for b in BOAT_CLASSES if b.code == code)
 
 
 def now_in(tz: str) -> datetime:
     return datetime.now(ZoneInfo(tz)).replace(tzinfo=None, second=0, microsecond=0)
+
+
+def greeting(tz: str, at: datetime | None = None) -> str:
+    """A time-of-day greeting by the port's own clock."""
+    h = (at or now_in(tz)).hour
+    if 3 <= h < 5:
+        part = "subuh"
+    elif 5 <= h < 11:
+        part = "pagi"
+    elif 11 <= h < 15:
+        part = "siang"
+    elif 15 <= h < 18:
+        part = "sore"
+    else:
+        part = "malam"
+    return f"Selamat {part}, Bapak/Ibu."
+
+
+def port_tz(code: str) -> str:
+    return ch.port_of(code).timezone
 
 
 def parse_now(raw: str | None) -> datetime | None:
@@ -86,6 +135,13 @@ def create_app(data_dir: Path = Path("data")) -> FastAPI:
         ports=PORTS,
         short_names=d.SHORT_NAMES,
         parse_local=d.parse_local,
+        chart=chart,
+        beam=beam,
+        place=place,
+        greeting=greeting,
+        port_tz=port_tz,
+        lights=ch.LIGHTS,
+        light_words=ch.LIGHT_WORDS,
     )
 
     def page(request: Request, name: str, ctx: dict[str, Any], status_code: int = 200) -> Response:
@@ -225,6 +281,7 @@ def create_app(data_dir: Path = Path("data")) -> FastAPI:
             "map_size": d.map_size(),
             "map_labels": [(n, *d.project(lon, lat), kind) for n, lon, lat, kind in d.MAP_LABELS],
             "markers": markers,
+            "graticule": d.graticule(),
         }
 
     # ---------------------------------------------------------- kabar pulang
@@ -365,6 +422,21 @@ def create_app(data_dir: Path = Path("data")) -> FastAPI:
             return RedirectResponse("/pulang", status_code=303)
         trips.mark_returned(trip_id, now_in(port(trip.port).timezone))
         return RedirectResponse(f"/pulang/{trip_id}", status_code=303)
+
+    @app.get("/peta/{code}.svg")
+    def port_chart_svg(code: str, w: int = 440, h: int = 112, malam: int = 0) -> Response:
+        if code not in d.PORT_CODES:
+            return Response(status_code=404)
+        w, h = max(120, min(w, 1600)), max(60, min(h, 1200))
+        if malam:
+            svg = ch.port_chart(code, w, h, land=0.1, night=True)
+        else:
+            svg = ch.port_chart(code, w, h, land=0.34, soundings=3, labels=False)
+        return Response(
+            svg,
+            media_type="image/svg+xml",
+            headers={"Cache-Control": "public, max-age=86400"},
+        )
 
     @app.get("/panduan", response_class=HTMLResponse)
     def guide(request: Request) -> Response:

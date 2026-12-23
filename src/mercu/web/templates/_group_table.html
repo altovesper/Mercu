@@ -27,9 +27,9 @@
   </table>
 </div>
 <div class="pager">
-  <span>Halaman {{ hal }} dari {{ pages }} · {{ rows | length }} pelabuhan</span>
-  <span class="btn-row" style="gap:8px">
-    <a class="btn btn-line" {% if hal > 1 %}href="/kelompok?hari={{ hari }}&amp;hal={{ hal - 1 }}" hx-get="/kelompok/tabel?hari={{ hari }}&amp;hal={{ hal - 1 }}" hx-target="#group-table" hx-swap="innerHTML"{% else %}aria-disabled="true" style="opacity:.45;pointer-events:none"{% endif %} aria-label="Halaman sebelumnya">{{ icon('chevron-left') }}</a>
-    <a class="btn btn-line" {% if hal < pages %}href="/kelompok?hari={{ hari }}&amp;hal={{ hal + 1 }}" hx-get="/kelompok/tabel?hari={{ hari }}&amp;hal={{ hal + 1 }}" hx-target="#group-table" hx-swap="innerHTML"{% else %}aria-disabled="true" style="opacity:.45;pointer-events:none"{% endif %} aria-label="Halaman berikutnya">{{ icon('chevron-right') }}</a>
+  <span>Halaman {{ hal }} dari {{ pages }}, {{ rows | length }} pelabuhan</span>
+  <span class="pager-btns">
+    <a class="btn btn-line" {% if hal > 1 %}href="/kelompok?hari={{ hari }}&amp;hal={{ hal - 1 }}" hx-get="/kelompok/tabel?hari={{ hari }}&amp;hal={{ hal - 1 }}" hx-target="#group-table" hx-swap="innerHTML"{% else %}aria-disabled="true"{% endif %} aria-label="Halaman sebelumnya">{{ icon('chevron-left') }}</a>
+    <a class="btn btn-line" {% if hal < pages %}href="/kelompok?hari={{ hari }}&amp;hal={{ hal + 1 }}" hx-get="/kelompok/tabel?hari={{ hari }}&amp;hal={{ hal + 1 }}" hx-target="#group-table" hx-swap="innerHTML"{% else %}aria-disabled="true"{% endif %} aria-label="Halaman berikutnya">{{ icon('chevron-right') }}</a>
   </span>
 </div>

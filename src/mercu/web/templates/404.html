@@ -1,15 +1,17 @@
 {% extends "base.html" %}
 {% block title %}Halaman tidak ditemukan · Mercu{% endblock %}
 {% block main %}
-<div class="wrap narrow">
-  <section class="panel empty" style="margin-top:40px">
-    <p class="eyebrow">404</p>
-    <h1 style="font-size:1.75rem">Halaman ini tidak ada.</h1>
-    <p>Tautannya mungkin salah ketik, atau kabar pulang ini sudah tidak tersimpan di server demo. Buka aplikasi untuk melihat jendela aman, atau mulai kabar pulang baru.</p>
+<section class="band band-lost" aria-labelledby="lost-title">
+  <div class="band-chart" aria-hidden="true">{{ chart('batang', 1440, 620, land=0.1, night=True) }}</div>
+  <div class="wrap narrow band-inner lost">
+    <p class="where">Galat 404, perairan ini belum dipetakan</p>
+    <h1 id="lost-title">Halaman ini tidak ada.</h1>
+    <p class="lede">Tautannya mungkin salah ketik, atau kabar pulang ini sudah tidak tersimpan di server demo. Buka aplikasi untuk melihat jendela aman, atau mulai kabar pulang baru.</p>
     <div class="btn-row">
-      <a class="btn" href="/app">{{ icon('sailboat') }}Buka aplikasi</a>
-      <a class="btn btn-line" href="/pulang">Kabar pulang baru</a>
+      <a class="btn btn-beam" href="/app">{{ icon('sailboat') }}Buka aplikasi</a>
+      <a class="btn btn-ghost" href="/pulang">Kabar pulang baru</a>
     </div>
-  </section>
-</div>
+  </div>
+  <div class="shore" aria-hidden="true"></div>
+</section>
 {% endblock %}

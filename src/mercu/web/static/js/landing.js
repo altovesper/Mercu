@@ -26,11 +26,12 @@
   if (hero && host) {
     var tz = M.tz(hero.timezone);
     var hours = hero.boat.hours;
-    var scene = new window.MercuScene(host.querySelector("canvas"));
+    var scene = new window.MercuScene(host.querySelector("canvas"), { light: host.getAttribute("data-light"), mirror: true });
+    var now = document.getElementById("hero-now");
     var r = {
-      when: host.querySelector('[data-r="when"]'),
-      level: host.querySelector('[data-r="level"]'),
-      figs: host.querySelector('[data-r="figs"]')
+      when: now.querySelector('[data-r="when"]'),
+      level: now.querySelector('[data-r="level"]'),
+      figs: now.querySelector('[data-r="figs"]')
     };
     var playBtn = document.getElementById("hero-play");
     var timer = null, i = 0, played = false;
@@ -41,7 +42,7 @@
       var h = hours[idx];
       if (!h) return;
       scene.set(h, hero.boat.wave_limit_m);
-      r.when.textContent = M.dayCompact(h.at) + " · " + M.clock(h.at) + " " + tz;
+      r.when.textContent = M.dayCompact(h.at) + ", " + M.clock(h.at) + " " + tz;
       r.level.textContent = M.word[h.level];
       r.level.className = "level lv-" + h.level;
       r.figs.textContent = M.figs(h);

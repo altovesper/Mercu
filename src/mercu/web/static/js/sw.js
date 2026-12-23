@@ -1,17 +1,18 @@
 /* Offline shell: the app screen and the last snapshots stay readable
    on a dock with no signal. Pages and data are network-first; static
    files are cache-first (their URLs carry a version). */
-const VERSION = "mercu-v1";
+const VERSION = "mercu-v4";
 const SHELL = [
   "/app",
-  "/static/css/mercu.css?v=1",
-  "/static/js/common.js?v=1",
-  "/static/js/scene.js?v=1",
-  "/static/js/strip.js?v=1",
-  "/static/js/app.js?v=1",
+  "/static/css/mercu.css?v=3",
+  "/static/js/common.js?v=3",
+  "/static/js/scene.js?v=3",
+  "/static/js/strip.js?v=3",
+  "/static/js/app.js?v=3",
   "/static/fonts/instrument-sans-latin-600-normal.woff2",
   "/static/fonts/hanken-grotesk-latin-400-normal.woff2",
-  "/static/brand/mercu-lockup.svg",
+  "/static/brand/mercu-lockup-reverse.svg",
+  "/static/edge/shore.svg",
   "/static/brand/favicon.svg",
 ];
 
