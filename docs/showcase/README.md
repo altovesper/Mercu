@@ -14,6 +14,6 @@ Screenshots of the Mercu web app, taken with Playwright (headless Chromium, fres
 | Family link, sample trip at 13.30 (late while the sea is unsafe) | `web-pulang.png` | `mobile-pulang.png` |
 | Guide | `web-panduan.png` | `mobile-panduan.png` |
 
-The interface uses the nautical chart motif described in `docs/brand/MOTIF.md`. Coastlines, depths and light characteristics are drawn for the demo and are not for navigation.
+The interface follows the night-sea band and sea-foam ground described in `docs/brand/MOTIF.md`. Coastlines, depths and light characteristics are drawn for the demo and are not for navigation.
 
 People, boats and trips in the demo are sample data. Weather data: Open-Meteo.com (CC BY 4.0), ERA5 reanalysis via Open-Meteo.

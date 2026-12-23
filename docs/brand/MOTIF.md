@@ -1,64 +1,108 @@
-# Motif peta laut
+# Motif: pelabuhan di antara dua laut
 
-Mercu dipakai untuk satu keputusan: berangkat atau tidak, dan pulang jam berapa. Benda yang paling dekat dengan keputusan itu di dunia nyata adalah **peta laut**: kertas putih untuk perairan dalam, biru pucat untuk perairan dangkal, garis kedalaman yang mengikuti pantai, angka kedalaman miring, dan tetes magenta di samping lampu suar dengan sifat cahayanya. Seluruh tampilan web meminjam bahasa itu, sehingga Mercu tidak bisa ditukar dengan aplikasi cuaca atau dasbor lain.
+Mercu dipakai untuk satu keputusan: berangkat atau tidak, dan pulang jam berapa. Keputusan itu diambil di dermaga sebelum subuh, saat laut masih gelap dan lampu suar masih berkedip. Tampilan web meminjam suasana itu: setiap halaman dibuka dengan **laut malam**, ditutup lagi dengan laut malam di kaki halaman, dan di antaranya ada **daratan pelabuhan** yang tenang tempat kartu-kartu diletakkan.
 
-Dokumen ini adalah rencana desainnya dan sekaligus aturan pakainya.
+Dokumen ini adalah rencana desainnya dan sekaligus aturan pakainya. Versi sebelumnya memakai bingkai sisipan peta (garis skala hitam-putih putus-putus) di hampir setiap wadah dan latar putih. Pemilik proyek menilai bingkai itu terlalu penuh dan putihnya terasa kosong, jadi sistemnya diganti.
 
 ## 1. Yang dibuang
 
 | Dulu | Kenapa dibuang | Sekarang |
 |---|---|---|
-| Label mono huruf besar yang disambung titik tengah di hampir setiap blok ("PERAHU JUKUNG · PPN PELABUHANRATU") | Pola templat, dan mono dipakai untuk hal yang bukan angka | Nama tempat di pojok bingkai peta, label kecil berhuruf biasa, atau dihapus |
-| Latar krem pucat | Krem tidak punya arti di laut | Putih, seperti perairan dalam di peta. Krem kecokelatan hanya untuk daratan di dalam peta |
-| Kartu bergaris yang sama di semua bagian | Semua terlihat sama penting | Dua wadah saja: sisipan peta untuk yang penting, blok terbuka bergaris kepala untuk yang lain |
-| Hero dua kolom (judul kiri, paragraf dan tombol kanan) | Templat landing paling umum | Hero adalah satu lembar peta teluk; judul diletakkan di laut terbuka seperti judul peta, adegan menjadi "pemandangan dari laut" di bawahnya |
-| Label batas perahu yang menimpa batang di pita 72 jam | Tidak terbaca | Pita menjadi tabel pasang (marigram) dengan talang kanan untuk skala dan batas |
-| Bayangan offset di kotak bacaan adegan | Bayangan keras milik register informal (Jajanin) | Garis 1 px saja |
+| Bingkai sisipan peta dengan pita skala hitam-putih di kartu keputusan, adegan, hero, kabar pulang, dan 404 | Terlalu ramai; bingkai menarik mata lebih dulu daripada isinya | Tanpa bingkai. Adegan mercusuar menjadi latar pita laut, keputusan ditulis langsung di atasnya |
+| Judul kecil "Pemandangan dari laut" di atas adegan | Menjadikan adegan sebuah gambar terpisah, bukan suasana | Adegan tidak berjudul; satu baris "Di gambar: ..." menyebut jam dan tingkat yang sedang tampil |
+| Latar halaman putih | Terasa dingin dan kosong | Buih: hijau-biru laut yang sangat pucat |
+| Kepala bagian bergaris tinta 2 px | Kaku | Kartu lembut dengan sudut 8 px dan garis tipis berwarna senada |
+| Header putih | Memutus suasana | Header ikut biru malam, menyatu dengan pita |
 
 ## 2. Warna
 
 | Nama | Hex | Peran |
 |---|---|---|
-| Tinta malam | `#0B2545` | Teks, garis bingkai, garis pantai, tombol |
-| Tinta 2 / Tinta 3 | `#33445E` / `#56657A` | Teks pendukung (9,6:1) dan keterangan (5,9:1) di atas putih |
-| Laut dalam | `#FFFFFF` | Latar halaman |
-| Dangkal 10 m / 5 m / 2 m | `#EEF5F8` / `#E0ECF1` / `#CCE0E9` | Pita perairan dangkal; makin ke darat makin pekat. `#EEF5F8` juga dipakai sebagai latar contoh keluaran |
-| Garis kedalaman | `#6E97AA` | Isobat, angka di garis kedalaman |
-| Angka kedalaman | `#4F7385` | Angka miring (5,0:1 di atas putih) |
-| Daratan | `#EFE7D2` | Hanya daratan di dalam peta |
-| Magenta suar | `#A3195B` | Hanya sifat cahaya dan tetes suar (7,3:1), seperti di peta laut sungguhan |
-| Kuning sorot | `#F4B400` | Hanya cahaya: lampu, sorot, chevron penanda bagian, garis navigasi aktif |
-| Aman / Waspada / Bahaya | `#2E7D32` / `#E0A100` / `#C62828` | Selalu bersama kata; teks waspada memakai `#7A5600` |
+| Malam | `#0B2545` | Pita laut, header, kaki halaman, teks utama, tombol di atas daratan |
+| Palung | `#071A33` | Bagian laut paling dalam: bilah luring, bingkai ponsel di gambar README |
+| Garis malam | `#9FB8CC`, tembus 10 sampai 30% | Garis kedalaman pelabuhan yang samar di pita laut dan kaki halaman |
+| Buih | `#E4EEEC` | Latar halaman. Warna busa di atas air dangkal; menyambung busa di tepi pantai |
+| Lambung | `#F9FBFA` | Kartu |
+| Garis kartu | `#D2E1DE` | Tepi kartu dan pemisah baris |
+| Beting | `#DCEAE7` | Isi yang lebih dalam di kartu: tombol segmen, kotak teks grup, catatan, penutup landing |
+| Suar | `#F4B400` | Cahaya: lampu, sorot, garis navigasi aktif, dan satu tombol utama di pita ("Saya berangkat", "Buka aplikasi") |
+| Suar pucat | `#F6D88A` | Salam di pita ("Selamat subuh, Bapak/Ibu.") dan kicker halaman |
+| Teks di pita | `#FFFFFF` / `#C9D6E6` / `#A9BCD1` | Judul (15:1), isi (10:1), keterangan (7,6:1) di atas `#0B2545` |
+| Aman / Waspada / Bahaya | `#2E7D32` / `#E0A100` / `#C62828` | Garis waktu, peta, dan teks di daratan; selalu bersama kata. Teks waspada di daratan `#7A5600` |
+| Aman / Waspada / Bahaya di pita | `#8FD694` / `#F6C744` / `#FF9C94` | Kata tingkat dan garis tingkat di atas laut malam (semua di atas 7:1) |
+| Daratan peta | `#EFE7D2` | Hanya daratan di dalam peta (peta pelabuhan kelompok, contoh peta di Panduan) |
+| Magenta suar | `#A3195B` | Hanya notasi sifat cahaya di daratan |
 
-Tinjauan: palet ini tidak bisa dipindah ke produk lain tanpa kehilangan artinya. Biru pucat bukan "aksen", tetapi kedalaman; magenta bukan "warna merek", tetapi warna lampu di peta; krem hanya ada di daratan.
+Kenapa buih, bukan krem atau putih: krem tidak punya arti di laut dan terlalu sering dipakai, putih terasa seperti formulir. Buih adalah warna yang benar-benar terlihat nelayan di garis pantai, dan menjadi lanjutan dari garis busa di tepi pita laut, sehingga peralihan dari laut ke daratan terasa satu benda.
 
 ## 3. Huruf
 
 | Peran | Huruf | Ukuran |
 |---|---|---|
-| Judul hero | Instrument Sans 600, spasi −0,028 em | `clamp(2.5rem, 5.4vw, 4.25rem)`, baris 1,02 |
-| Kalimat keputusan | Instrument Sans 600 | `clamp(1.75rem, 2.2vw + 1rem, 2.375rem)` |
+| Judul hero | Instrument Sans 600, spasi −0,028 em | `clamp(2.5rem, 4.6vw, 4rem)` |
+| Kalimat keputusan | Instrument Sans 600 | `clamp(2rem, 1.6vw + 1.3rem, 2.875rem)` |
+| Salam | Instrument Sans 500, suar pucat | 1,25rem |
 | Judul bagian | Instrument Sans 600 | `clamp(1.875rem, 3.4vw, 2.75rem)` |
+| Judul kartu | Instrument Sans 600 | 1,125rem |
 | Isi, label, tombol | Hanken Grotesk 400/600 | 1rem; label 0,8125 sampai 0,875rem |
-| Nama tempat di peta, kicker halaman | Hanken Grotesk miring 600 | 0,9375rem (peta menulis nama perairan dengan huruf miring) |
 | Angka, jam, koordinat, sifat cahaya | IBM Plex Mono, digit tabular | Mengikuti teks sekitarnya |
-| Angka kedalaman | IBM Plex Mono miring | 11 px |
 
-Mono tidak lagi dipakai untuk label. Label bagian adalah Hanken biasa dengan huruf kecil.
+Mono hanya untuk angka. Tidak ada label mono huruf besar.
 
-## 4. Tanda khas
+## 4. Sistem: pita, tepi, daratan
 
-**Isobat yang dibangkitkan per pelabuhan** (`src/mercu/web/chart.py`). Setiap pelabuhan punya perairan contoh sendiri:
+**Pita laut** (`.band`). Bagian atas setiap halaman. Latar biru malam dengan garis kedalaman perairan pelabuhan yang sedang dibuka, digambar samar (`chart(..., night=True)` dari `src/mercu/web/chart.py`; berganti saat pelabuhan diganti lewat `/peta/<kode>.svg?malam=1`). Di aplikasi dan landing, adegan mercusuar hidup masuk dari kanan dan memudar ke kiri, sehingga kata-kata berdiri di air gelap dan sorot lampu menyapu ke arah kata-kata itu. Di layar sempit adegan turun ke bawah teks dan memudar ke atas.
 
-- Pantai digambar di sisi yang berlawanan dengan arah hadap pelabuhan (`coast_bearing_deg`): Pelabuhanratu menghadap barat daya, jadi daratnya di kanan atas; Karangsong dan Batang menghadap utara, daratnya di bawah; Pasangkayu menghadap barat, daratnya di kanan.
-- Garis pantai diberi tanjung (tempat lampu suar) dan teluk, dengan derau halus berbenih kode pelabuhan.
-- Garis kedalaman 2, 5, 10, 20, 50, dan 100 m mengikuti pantai dengan jarak yang makin lebar ke laut dan makin halus makin dalam, seperti isobat sungguhan. Garis tidak pernah saling potong.
-- Satu gosong bergaris titik-titik di dekat tanjung, angka kedalaman miring yang sedikit dan menghindari area teks, satu angka di setiap garis kedalaman.
-- Hasilnya SVG biasa, sekitar 8 sampai 12 KB, tanpa skrip, sama persis setiap kali (diuji).
+**Tepi pantai** (`static/edge/shore.svg`). Gelombang alun yang tidak simetris (naik landai, turun lebih curam) dengan dua garis busa dan beberapa titik buih, diulang tiap 560 px. Ini padanan Mercu untuk deretan lengkung serambi di SantriLink: tanda peralihan yang punya arti, yaitu tempat laut bertemu pantai.
 
-**Sisipan peta.** Wadah untuk hal yang paling penting: garis bingkai luar, pita skala selang-seling tinta dan putih (seperti skala lintang di tepi peta laut), garis bingkai dalam, nama tempat di pojok kiri atas, koordinat di pojok kanan atas. Versi halus (hanya garis tik) untuk gambar kecil.
+**Daratan** (latar buih). Kartu lambung bersudut 8 px, garis tepi senada, tanpa bayangan. Isi yang lebih dalam memakai beting. Tag dan tombol bersudut 4 px. Di bagian Bukti di landing, garis kedalaman yang sangat samar muncul di daratan, seperti air dangkal yang terlihat dari atas.
 
-**Sifat cahaya.** Setiap pelabuhan diberi notasi seperti `Fl(2) W 10s 18m 12M`, dicetak magenta di samping tetes suar dan di pojok adegan. Lampu di adegan berkedip mengikuti notasi itu. Semua sifat cahaya bersifat ilustrasi dan ditulis begitu di Panduan.
+**Kaki halaman** (`static/edge/swell.svg`). Alun naik dari daratan kembali ke laut malam, dengan garis busa di puncaknya, lambang Mercu, dan garis kedalaman samar. Halaman 404 tidak punya daratan: pita langsung menjadi kaki halaman, karena perairannya "belum dipetakan".
+
+Tinjauan: yang membuat sistem ini milik Mercu adalah bahwa setiap lapisan berarti sesuatu. Garis di pita adalah kedalaman pelabuhan yang dipilih, langit adegan mengikuti jam setempat, warna sorot mengikuti tingkat, dan tepi pita adalah garis pantai. Kalau garis kedalaman diganti pola hias atau adegan diganti foto stok, hasilnya akan seperti templat.
+
+## 5. Per halaman
+
+**Aplikasi** (`/app`)
+
+```
+Ponsel (390)                         Desktop (1440)
+┌──────────────────────┐             ┌──────────────────────────────────────────────┐
+│ Mercu          Menu  │             │ Mercu            Aplikasi  Kelompok  ...      │
+│ Selamat subuh,       │             │ Selamat subuh, Bapak/Ibu.   ░░ adegan ░░  ▲   │
+│ Bapak/Ibu.           │             │ PPN Pelabuhanratu 06°59′ S  ░ sorot ←── █   │
+│ PPN Pelabuhanratu    │             │ ┃ Untuk perahu jukung besok:  ░░░░░░░   █▙   │
+│ ┃ Untuk ... besok:   │             │ ┃ Aman berangkat 02.00       ~~~ jukung ~~~   │
+│ ┃ Aman berangkat     │             │ ┃ sampai 10.00. Pulang ...   ~~~~~~~~~~~~~   │
+│ ┃ 02.00 sampai 10.00 │             │ ┃ [Saya berangkat]                           │
+│ ┃ [Saya berangkat]   │             │ ┃ Peringatan BMKG ...                          │
+│ ┃ Peringatan BMKG    │             │ Di gambar: Rab 23 Des, 11.00 WIB, laut Aman. │
+│ Di gambar: ...       │             └~~~~~~~~~~~~~~ tepi pantai ~~~~~~~~~~~~~~~~~~~~┘
+│ ░░ adegan ░░░ ▲      │              [Pelabuhan dan perahu]  [72 jam ke depan     ]
+└~~~ tepi pantai ~~~~~~┘              [Yang terjadi (putar)]  [Hari-hari berikutnya]
+ [72 jam ke depan]
+ [Hari-hari berikutnya]
+ [Pelabuhan dan perahu]
+```
+
+Kalimat keputusan selalu yang pertama terbaca setelah salam. Garis tegak di kiri keputusan berwarna tingkat. Pelabuhan dan perahu terakhir sudah diingat, jadi pilihannya turun ke kartu di bawah.
+
+**Landing**: pita laut dengan judul, ringkasan, dua tombol, dan baris "Di gambar" dengan tombol putar; adegan memutar ulang 4 sampai 6 Agustus 2025. Tepi pantai, lalu kartu garis waktu putar ulang. Bagian lain di daratan; contoh keluaran di kartu; penutup SCRIPTA di beting.
+
+**Ringkasan kelompok**: pita pendek dengan judul dan pilihan hari (putih untuk yang aktif). Di daratan: kartu tabel jendela aman (5 baris per halaman, setinggi dua kartu di kanannya), kartu peta pelabuhan sebagai peta laut lembut tanpa bingkai, kartu teks untuk grup.
+
+**Kabar pulang** (untuk keluarga): pita malam yang tenang dan rata tengah. Lambang Mercu, "Kabar pulang dari Pelabuhanratu", nama nelayan, garis pendek berwarna tingkat, lalu keadaan dalam kalimat ("Pak Darto sedang melaut, laut aman."). Langkah dan jam berangkat-pulang ada di kartu di bawah tepi pantai. Seluruh bagian ini diperbarui tiap 60 detik.
+
+**Formulir berangkat, Panduan**: pita pendek dengan judul; isi di kartu.
+
+**404**: pita penuh "perairan ini belum dipetakan", langsung menyatu dengan kaki halaman.
+
+## 6. Adegan dan tabel pasang
+
+- **Adegan** (`static/js/scene.js`): tanjung dengan mercusuar, perbukitan teluk, pemecah ombak dengan lampu pelabuhan, pantai pasir. Di pita adegan dicerminkan (`mirror: true`) sehingga mercusuar berdiri di kanan dan sorotnya mengarah ke kata-kata; arah angin tetap benar. Jukung di laut saat jam kerja yang aman, tertambat saat di luar itu atau waspada, ditarik ke pantai saat bahaya. Lampu berkedip menurut sifat cahaya pelabuhan. Langit mengikuti jam setempat (malam, subuh, siang, senja). Mode tanpa gerak: gambar diam yang tetap berubah saat jam dipilih. Satu loop `requestAnimationFrame`, berhenti saat tidak terlihat.
+- **Tabel pasang** (`static/js/strip.js`): tetap seperti sebelumnya, di dalam kartu.
+
+Sifat cahaya tiap pelabuhan (ilustrasi, bukan data resmi):
 
 | Pelabuhan | Sifat cahaya |
 |---|---|
@@ -69,82 +113,15 @@ Mono tidak lagi dipakai untuk label. Label bagian adalah Hanken biasa dengan hur
 | Prigi | `Fl(2+1) W 15s 24m 12M` |
 | Pasangkayu | `Oc W 6s 11m 8M` |
 
-**Chevron sorot.** Dua sorot kuning dari tanda M suar, dipakai sebagai penanda bagian di landing saja.
+## 7. Salam
 
-Tinjauan: kalau isobat diganti gelombang dekoratif atau pola titik, hasilnya akan seperti latar generik. Yang membuatnya milik Mercu adalah bahwa garisnya berarti (kedalaman), mengikuti arah hadap pelabuhan yang benar, dan berbeda untuk tiap pelabuhan.
-
-## 5. Di mana motif muncul
-
-Motif dipakai di beberapa tempat saja, supaya teks tetap terbaca dan peta tetap terasa istimewa.
-
-| Tempat | Pemakaian |
-|---|---|
-| Landing, hero | Lembar peta Teluk Pelabuhanratu penuh: daratan, tanjung, suar, busur jarak tampak, isobat sampai 20 m |
-| Aplikasi, kartu keputusan | Sisipan peta dengan pita peta pelabuhan terpilih (berganti saat pelabuhan diganti, lewat `/peta/<kode>.svg`) |
-| Aplikasi, adegan | Sisipan peta berbingkai pita, sifat cahaya di pojok |
-| Ringkasan kelompok | Peta kecil dengan graticule 2°, pita dangkal di sepanjang pantai, nama perairan miring |
-| Kabar pulang | Kartu keadaan sebagai sisipan peta dengan pita peta pelabuhan |
-| Panduan | Contoh peta dan tabel tanda serta sifat cahaya |
-| 404 | Sisipan peta "belum dipetakan" |
-| Kaki halaman, penutup landing | Isobat tipis di atas navy, seperti peta malam |
-
-Bagian lain (fitur, bukti, cara kerja, tabel) memakai blok terbuka: judul di atas garis 2 px, isi dipisah garis tipis.
-
-## 6. Tata letak per halaman
-
-**Landing**
-
-```
-06°59′ S                                              106°33′ E
-┌▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄┐
-│ Teluk Pelabuhanratu              ~~ isobat ~~   ░ darat ░ │
-│ Jam aman melaut,                    3            ░░░░░░░░ │
-│ untuk perahu Bapak/Ibu.                 Fl(2) W 10s ◆░░░ │
-│ paragraf, [Buka aplikasi] [Cara kerja]   ╭─ busur ─╮      │
-│ ┌ Pemandangan dari laut ──────────────── Fl(2) W 10s ─┐   │
-│ │ adegan mercusuar, jukung, pemecah ombak   [bacaan]  │   │
-│ │ tabel pasang 72 jam                     │ Batas     │   │
-│ └─────────────────────────────────────────────────────┘   │
-└▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀┘
-Proyek contoh, bukan untuk navigasi.          Kedalaman dalam meter.
-```
-
-Kenapa: peta laut lama mencetak judul di laut terbuka dan "pemandangan pantai dari laut" di tepi bawah lembar. Hero meniru susunan itu, sehingga judul dan adegan menjadi satu benda, bukan dua kolom. Di ponsel, pita darat dan suar ada di atas, judul di bawahnya, lalu adegan.
-
-**Aplikasi**
-
-```
-[Prakiraan terkini | Putar ulang]      Pemandangan dari laut      Fl(2) W 10s
-[Pelabuhan ▾] [Perahu ▾]               ┌▀▄▀▄ adegan ▀▄▀▄▀▄▀▄▀▄▀▄┐
-PPN Pelabuhanratu   06°59′ S 106°33′ E │                        │
-┌▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄┐               └▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀┘
-│ pita peta pelabuhan  │               72 jam ke depan ─────────
-│ Bapak/Ibu, ...       │               tabel pasang        │Batas
-│ Aman berangkat 04.00 │               jam terpilih  [Rincian]
-│ [Saya berangkat]     │
-└▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀┘
-Hari-hari berikutnya ─────
-```
-
-Di ponsel urutannya: pilihan, kartu keputusan, adegan, tabel pasang, hari berikutnya. Kalimat keputusan selalu yang pertama terlihat setelah pilihan.
-
-**Ringkasan kelompok**: tabel jendela aman sebagai blok terbuka (5 baris per halaman), peta kecil dalam sisipan halus, teks untuk grup di bawahnya.
-
-**Kabar pulang**: judul nama nelayan, kartu keadaan sebagai sisipan peta dengan garis warna tingkat di atas, langkah, lalu fakta berangkat dan pulang.
-
-**Panduan**: daftar isi bergaris di kiri, isi di kanan, bagian baru "Membaca peta di layar".
-
-**404**: sisipan peta perairan kosong dengan kotak pesan; pojok kanan atas berkata "belum dipetakan".
-
-## 7. Adegan dan tabel pasang
-
-- **Adegan** (`static/js/scene.js`): tanjung dengan mercusuar, perbukitan teluk di kejauhan, pemecah ombak dengan lampu pelabuhan kecil, pantai pasir di kaki tanjung. Jukung bercadik (lambung ramping berujung naik, dua lengan bambu melengkung, pelampung) berada di laut saat jam kerja yang aman, tertambat di balik pemecah ombak di luar itu atau saat waspada, dan ditarik ke pantai saat bahaya. Laut dan langit tetap digerakkan data dan jam setempat. Lampu berkedip menurut sifat cahaya pelabuhan; sorot hanya tampak saat kilat dan menyapu sedikit. Mode tanpa gerak: gambar diam yang tetap berubah saat jam dipilih. Satu loop `requestAnimationFrame`, berhenti saat tidak terlihat.
-- **Tabel pasang** (`static/js/strip.js`): pita hari selang-seling biru pucat, tik jam seperti alat ukur pasang (tiap jam, lebih panjang tiap 3 dan 6 jam), talang kanan untuk skala dan "Batas 2,50 m", garis ERA5 dan penanda kejadian tetap ada, penunjuk jam berbentuk segitiga.
+Salam mengikuti jam pelabuhan, bukan jam ponsel: subuh (03.00 sampai 05.00), pagi (05.00 sampai 11.00), siang (11.00 sampai 15.00), sore (15.00 sampai 18.00), malam. Server menulisnya lebih dulu (`greeting()` di `app.py`), lalu peramban menyesuaikan saat pelabuhan diganti, misalnya ke Pasangkayu yang memakai WITA.
 
 ## 8. Jangan
 
-- Memakai isobat sebagai latar di semua blok. Maksimal satu peta per layar, ditambah kaki halaman.
-- Memakai magenta untuk hal lain selain cahaya suar, atau kuning untuk hal lain selain cahaya.
-- Memberi warna daratan di luar peta.
-- Menaruh teks panjang di atas garis kedalaman tanpa ruang kosong; peta menyediakan area bebas teks lewat `exclude`.
-- Mengklaim sifat cahaya atau kedalaman sebagai data resmi.
+- Memasang bingkai, garis skala, atau kotak bergaris tebal di sekitar adegan atau keputusan.
+- Menaruh teks di atas bagian adegan yang terang. Teks di pita hanya di atas air gelap; adegan memudar sebelum mencapai teks.
+- Memakai kuning suar untuk hal selain cahaya dan satu tombol utama di pita.
+- Memakai warna tingkat versi daratan di atas pita (kontrasnya kurang); pakai versi pita.
+- Menambah bayangan lembut besar pada kartu, sudut lebih dari 8 px, atau kapsul.
+- Mengklaim garis pantai, kedalaman, atau sifat cahaya sebagai data resmi.
