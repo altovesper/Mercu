@@ -120,3 +120,7 @@ Putaran penyempurnaan M: 2b (menara bulat, sorot tipis) → 2d (atap bersudut sa
 - **IBM Plex Mono** Medium ("AMAN MELAUT" di lencana). SIL Open Font License 1.1.
 
 Keduanya diubah menjadi kurva di dalam SVG; OFL mengizinkan ini untuk logo tanpa menyertakan berkas huruf. Huruf isi produk tetap Hanken Grotesk (OFL).
+
+## Motif peta laut
+
+Tampilan web memakai bahasa peta laut: putih untuk perairan dalam, pita biru pucat untuk perairan dangkal, garis kedalaman yang dibangkitkan per pelabuhan, bingkai sisipan peta berskala dengan koordinat di pojok, dan sifat cahaya suar bertinta magenta yang juga mengatur kedipan lampu di adegan. Palet, peran huruf, tata letak per halaman, dan aturan pakainya ada di [`MOTIF.md`](MOTIF.md).

@@ -1,6 +1,6 @@
 # Showcase
 
-Screenshots of the Mercu web app, taken with Playwright (headless Chromium, fresh profile) against `uv run mercu web --port 8780`. Web shots are 1440 × 900, mobile shots are 390 × 844 at 2x. Live screens use the forecast issued 23 Dec 2026; replay screens use the Pelabuhanratu 4–6 Aug 2025 case.
+Screenshots of the Mercu web app, taken with Playwright (headless Chromium, fresh profile) against `uv run mercu web --port 8781`. Web shots are 1440 × 900, mobile shots are 390 × 844 at 2x. Live screens use the forecast issued 23 Dec 2026; replay screens use the Pelabuhanratu 4–6 Aug 2025 case.
 
 | Screen | Web | Mobile |
 |---|---|---|
@@ -13,5 +13,7 @@ Screenshots of the Mercu web app, taken with Playwright (headless Chromium, fres
 | Departure form | `web-pulang-form.png` | `mobile-pulang-form.png` |
 | Family link, sample trip at 13.30 (late while the sea is unsafe) | `web-pulang.png` | `mobile-pulang.png` |
 | Guide | `web-panduan.png` | `mobile-panduan.png` |
+
+The interface uses the nautical chart motif described in `docs/brand/MOTIF.md`. Coastlines, depths and light characteristics are drawn for the demo and are not for navigation.
 
 People, boats and trips in the demo are sample data. Weather data: Open-Meteo.com (CC BY 4.0), ERA5 reanalysis via Open-Meteo.
