@@ -8,9 +8,11 @@ User=admin
 WorkingDirectory=/data/apps/mercu
 ExecStart=/data/apps/mercu/.venv/bin/mercu web --host 127.0.0.1 --port 8780 --data /data/apps/mercu/data
 Restart=on-failure
+RestartSec=3
 NoNewPrivileges=true
 ProtectSystem=strict
 ReadWritePaths=/data/apps/mercu/data
+PrivateTmp=true
 
 [Install]
 WantedBy=multi-user.target
