@@ -456,6 +456,36 @@ def create_app(data_dir: Path = Path("data")) -> FastAPI:
             headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"},
         )
 
+    # ----------------------------------------------------------------- SEO
+
+    public_url = "https://mercu.scripta.web.id"
+
+    @app.get("/robots.txt")
+    def robots() -> Response:
+        # Family links under /pulang/<id> are private; keep them out of search.
+        body = (
+            "User-agent: *\nAllow: /\nDisallow: /pulang/\nDisallow: /api/\n\n"
+            f"Sitemap: {public_url}/sitemap.xml\n"
+        )
+        return Response(body, media_type="text/plain")
+
+    @app.get("/sitemap.xml")
+    def sitemap() -> Response:
+        pages = [
+            ("/", "1.0"),
+            ("/app", "0.8"),
+            ("/kelompok", "0.7"),
+            ("/panduan", "0.7"),
+            ("/pulang", "0.5"),
+        ]
+        urls = "".join(
+            f"  <url><loc>{public_url}{path}</loc><changefreq>daily</changefreq>"
+            f"<priority>{prio}</priority></url>\n"
+            for path, prio in pages
+        )
+        body = f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n'
+        return Response(body, media_type="application/xml")
+
     @app.get("/favicon.ico")
     def favicon() -> Response:
         return FileResponse(STATIC / "brand" / "favicon.svg", media_type="image/svg+xml")

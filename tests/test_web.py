@@ -109,9 +109,9 @@ def test_every_page_renders_in_indonesian(client: TestClient) -> None:
         for n in needles:
             assert n in r.text, (url, n)
         # Every page names the project as a sample and credits the data.
-        assert "Proyek SCRIPTA Team" in r.text
+        assert "Dibangun oleh SCRIPTA Team" in r.text
         assert "Open-Meteo" in r.text
-        assert "proyek contoh" in r.text
+        assert "adalah karangan" in r.text
 
 
 def test_unknown_page_is_a_designed_404(client: TestClient) -> None:
