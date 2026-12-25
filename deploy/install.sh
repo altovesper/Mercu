@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Run once as root on the server after the app is copied to /data/apps/mercu
-# and `uv sync --frozen --no-dev` plus `mercu train` have run as admin.
+# and `uv sync --frozen --no-dev` has run as admin. The forecast unit waits
+# until `mercu train` has written data/models.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 
@@ -9,12 +10,13 @@ install -m 644 "$here/mercu-forecast.service" /etc/systemd/system/
 install -m 644 "$here/mercu-forecast.timer" /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now mercu-web.service mercu-forecast.timer
-systemctl start mercu-forecast.service
 
-if ! grep -q "mercu.scripta.web.id" /etc/caddy/Caddyfile; then
-  printf '\n' >> /etc/caddy/Caddyfile
-  cat "$here/Caddyfile.mercu" >> /etc/caddy/Caddyfile
+# Demo hosts live in one file imported into the http://:80 site of the Caddyfile.
+demos=/etc/caddy/scripta-demos.caddy
+if ! grep -qs "mercu.scripta.web.id" "$demos"; then
+  printf '\n' >> "$demos"
+  cat "$here/Caddyfile.mercu" >> "$demos"
 fi
-caddy validate --config /etc/caddy/Caddyfile
+caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 systemctl reload caddy
 systemctl --no-pager status mercu-web.service | head -5

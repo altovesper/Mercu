@@ -1,6 +1,7 @@
 [Unit]
 Description=Mercu forecast refresh
 After=network-online.target
+ConditionPathExists=/data/apps/mercu/data/models
 
 [Service]
 Type=oneshot
@@ -10,3 +11,4 @@ ExecStart=/data/apps/mercu/.venv/bin/mercu forecast --data /data/apps/mercu/data
 NoNewPrivileges=true
 ProtectSystem=strict
 ReadWritePaths=/data/apps/mercu/data
+PrivateTmp=true
