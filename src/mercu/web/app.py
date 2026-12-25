@@ -142,6 +142,12 @@ def map_ports() -> list[dict[str, Any]]:
     ]
 
 
+def gis_ports(data_dir: Path) -> list[dict[str, Any]]:
+    """Map ports joined with their backtest accuracy and incidents."""
+    acc = method.by_port(data_dir)
+    return [{**p, **acc[p["code"]]} for p in map_ports() if p["code"] in acc]
+
+
 def boat_name(code: str) -> str:
     return next(b.name for b in BOAT_CLASSES if b.code == code)
 
@@ -282,6 +288,7 @@ def create_app(data_dir: Path = Path("data")) -> FastAPI:
                 "proof": proof,
                 "reliability": store.reliability(),
                 "map_ports": map_ports(),
+                "gis": gis_ports(data_dir),
             },
         )
 

@@ -122,3 +122,33 @@ def summary(data_dir: Path) -> dict[str, Any]:
         "below": len(inc) - len(above),
         "below_safe": sum(1 for i in inc if i["obs"] <= i["limit"] and i["level"] == "aman"),
     }
+
+
+def by_port(data_dir: Path) -> dict[str, dict[str, Any]]:
+    """Backtest accuracy and reported incidents per port, for the map."""
+    s = data_dir / "summary"
+    inc = incidents(s)
+    out: dict[str, dict[str, Any]] = {}
+    for p in quarters(s):
+        mine = [i for i in inc if i["port"] == p["code"]]
+        above = [i for i in mine if i["obs"] > i["limit"]]
+        out[p["code"]] = {
+            "name": p["name"],
+            "limit": p["limit"],
+            "cut": round((1 - p["model"] / p["raw"]) * 100) if p["raw"] else None,
+            "skill": round(p["skill"] * 100) if p["skill"] is not None else None,
+            "incidents": [
+                {
+                    "date": i["date"],
+                    "level": i["level"],
+                    "obs": i["obs"],
+                    "limit": i["limit"],
+                    "boat": i["boat"],
+                    "source": i["source"],
+                }
+                for i in mine
+            ],
+            "above": len(above),
+            "above_flagged": sum(1 for i in above if i["level"] == "bahaya"),
+        }
+    return out

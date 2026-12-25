@@ -78,6 +78,43 @@
 </section>
 {% endif %}
 
+{% if hero and gis %}
+<section class="wrap gis" aria-labelledby="gis-title">
+  <div class="gis-card">
+    <div class="gis-head">
+      <h2 id="gis-title">Peta laut Jawa: prakiraan per jam dan ketepatannya di tiap pelabuhan</h2>
+      <p>Warna laut adalah tinggi gelombang dari putaran prakiraan yang sama dengan gambar di atas, dibanding batas perahu jukung {{ num(2.5, 1) }} m. Di tiap pelabuhan tertulis seberapa jauh Mercu memperkecil galat angka mentah pada uji ulang 2025, dan titik-titik di sekitarnya adalah kecelakaan nelayan yang diberitakan, berwarna menurut kata Mercu hari itu.</p>
+    </div>
+    <div class="gis-body">
+      <figure class="gis-map">
+        <canvas id="gis-map" data-base="{{ asset('geo/base.json') }}" data-waves="{{ hero.waves }}" role="img" aria-label="Peta gelombang laut Jawa dengan lima pelabuhan, ketepatan model, dan titik kecelakaan yang diberitakan."></canvas>
+        <div class="gis-time">
+          <label for="gis-hour">Jam di peta</label>
+          <input type="range" id="gis-hour" min="0" max="71" value="0">
+          <output id="gis-when" for="gis-hour"></output>
+        </div>
+      </figure>
+      <ul class="gis-ports" aria-label="Ketepatan per pelabuhan">
+        {% for p in gis %}
+        <li><button type="button" data-port="{{ p.code }}" aria-pressed="{{ 'true' if p.code == hero.port else 'false' }}">
+          <strong>{{ p.name }}</strong>
+          <span class="gis-cut">Galat {{ p.cut }}% lebih kecil dari angka mentah</span>
+          <span>{% if p.skill is none %}Laut jarang melewati batas jukung{% elif p.skill <= 0 %}Peluang setara rata-rata bulanan{% else %}Peluang {{ p.skill }}% lebih tepat dari rata-rata bulanan{% endif %}</span>
+          <span>{{ p.incidents | length }} kecelakaan diuji{% if p.above %}, {{ p.above_flagged }} dari {{ p.above }} hari di atas batas ditandai bahaya{% else %}, semuanya saat laut di bawah batas{% endif %}</span>
+        </button></li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="gis-key" id="gis-key" aria-label="Keterangan peta">
+      <span class="gk-group" id="gis-bands"></span>
+      <span class="gk-group"><span><i class="gk-dot gk-aman"></i>Kejadian, Mercu: aman</span><span><i class="gk-dot gk-waspada"></i>waspada</span><span><i class="gk-dot gk-bahaya"></i>bahaya</span></span>
+    </div>
+    <p class="gis-credit">Garis pantai Natural Earth. Gelombang per jam dari Open-Meteo (CC BY 4.0), dikoreksi model Mercu. Ketepatan dari uji ulang 2025 terhadap reanalisis ERA5. Berita tidak memuat koordinat, jadi titik kejadian diletakkan di sekitar pelabuhan yang disebut. Pasangkayu di Sulawesi Barat ada di luar peta ini; angkanya ada di halaman <a href="/metode">Metode</a>.</p>
+  </div>
+  <script type="application/json" id="gis-data">{{ gis | tojson }}</script>
+</section>
+{% endif %}
+
 {# 2. Yang bisa dilakukan #}
 <section class="section section-swell" aria-labelledby="fitur-title">
   <div class="wrap">
@@ -277,16 +314,18 @@
       <div class="closing-chart" aria-hidden="true">{{ chart('sadeng', 1200, 260, land=0.16, night=True) }}</div>
       <span class="scripta-tile"><img src="/static/brand/scripta-logo-navy-192.png" alt="SCRIPTA" width="64" height="61"></span>
       <div>
-        <h2 id="penutup-title">Dibangun oleh SCRIPTA Team</h2>
-        <p>Tiga tahun data laut per jam, model yang diuji terhadap kecelakaan sungguhan, dan aplikasi yang tetap terbuka di dermaga tanpa sinyal. Ingin sistem serupa untuk pesisir, koperasi, atau dinas Anda? Kami merancang dan membangunnya dari data sampai aplikasi.</p>
+        <h2 id="penutup-title">Mercu adalah salah satu proyek SCRIPTA Team</h2>
+        <p>Tiga tahun data laut per jam, model yang diuji terhadap kecelakaan sungguhan, peta yang menggambar ulang dirinya empat kali sehari, dan aplikasi yang tetap terbuka di dermaga tanpa sinyal. Semuanya kami rancang, latih, uji, dan jalankan sendiri.</p>
+        <p>Punya pertanyaan yang harus dijawab dengan data, untuk pesisir, koperasi, sekolah, atau usaha Anda? Ceritakan ke kami. Kami membangunnya dari data mentah sampai aplikasi yang dipakai setiap hari.</p>
       </div>
-      <a class="btn" href="https://scripta.web.id">Hubungi SCRIPTA {{ icon('arrow-right') }}</a>
+      <a class="btn" href="https://scripta.web.id">Diskusikan proyek Anda {{ icon('arrow-right') }}</a>
     </div>
   </div>
 </section>
 {% endblock %}
 {% block scripts %}
 <script src="{{ asset('js/scene.js') }}" defer></script>
+<script src="{{ asset('js/seamap.js') }}" defer></script>
 <script src="{{ asset('js/replay.js') }}" defer></script>
 <script src="{{ asset('js/landing.js') }}" defer></script>
 {% endblock %}

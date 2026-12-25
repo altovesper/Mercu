@@ -31,7 +31,7 @@
     var cur = { boat: hero.boat.code, hours: hero.boat.hours, limit: hero.boat.wave_limit_m, name: hero.boat.name, views: hero.views };
     var mapPorts = readJSON("map-ports") || [];
     var portOf = function (code) { return mapPorts.filter(function (p) { return p.code === code; })[0] || null; };
-    var scene = new window.MercuScene(host.querySelector("canvas"), { light: host.getAttribute("data-light"), mirror: true });
+    var scene = new window.MercuScene(host.querySelector("canvas"), { light: host.getAttribute("data-light"), mirror: true, sweep: true });
     var ro = document.getElementById("hero-readout");
     var R = {};
     ro.querySelectorAll("[data-r]").forEach(function (n) { R[n.getAttribute("data-r")] = n; });
@@ -176,6 +176,101 @@
       // The one page-load moment: play once up to the incident hour.
       setTimeout(function () { if (i === 0) play(incAt >= 0 ? incAt : cur.hours.length - 1); }, 900);
     }
+  }
+
+  // ----------------------------------------------------------------- gis
+  // The Java sea chart: the same forecast run as the hero, each port's
+  // backtest accuracy beside it, and the reported incidents around it.
+  var gisData = readJSON("gis-data");
+  var gisCanvas = document.getElementById("gis-map");
+  if (gisData && gisCanvas && window.MercuSeaMap) {
+    var LV = { aman: "#2E7D32", waspada: "#E0A100", bahaya: "#C62828" };
+    var NORTH = { karangsong: 1, batang: 1 };
+    var ANCHOR = { pelabuhanratu: "right", karangsong: "left", batang: "right", sadeng: "left", prigi: "right" };
+    var slider = document.getElementById("gis-hour"), when = document.getElementById("gis-when");
+    var list = document.querySelector(".gis-ports");
+    var portBy = {};
+    gisData.forEach(function (p) { portBy[p.code] = p; });
+    var pressed = list.querySelector('[aria-pressed="true"]');
+    var start = null, hours = 72;
+    function gview(W) {
+      return W >= 700 ? { lon: [105.2, 113.0], top: -5.7 } : { lon: [105.4, 112.3], top: -5.85 };
+    }
+    var gmap = window.MercuSeaMap(gisCanvas, {
+      base: gisCanvas.getAttribute("data-base"), waves: gisCanvas.getAttribute("data-waves"),
+      limit: 2.5, ports: gisData.map(function (p) { return Object.assign({}, p, { label: false }); }), focus: pressed ? portBy[pressed.getAttribute("data-port")] : gisData[0],
+      view: function (W, H) { return gview(W, H); },
+      onFrame: function (ctx, m) {
+        ctx.save();
+        gisData.forEach(function (p) {
+          var x = m.x(p.lon), y = m.y(p.lat), side = NORTH[p.code] ? -1 : 1, hot = m.focus && m.focus.code === p.code;
+          // incidents in a row on the sea side of the port
+          var n = p.incidents.length, gap = m.W < 560 ? 11 : 14;
+          p.incidents.forEach(function (inc, j) {
+            var cx = x + (j - (n - 1) / 2) * gap, cy = y + side * 20;
+            ctx.beginPath(); ctx.arc(cx, cy, hot ? 6 : 5, 0, Math.PI * 2);
+            ctx.fillStyle = LV[inc.level] || "#8C97A8"; ctx.fill();
+            ctx.lineWidth = 1.6; ctx.strokeStyle = inc.obs > inc.limit ? "#FFFFFF" : "#0B2545"; ctx.stroke();
+          });
+          // name and accuracy in one box on the land side
+          ctx.font = "600 13px 'Hanken Grotesk', system-ui, sans-serif";
+          var name = p.short, nw = ctx.measureText(name).width;
+          ctx.font = "600 12px 'Hanken Grotesk', system-ui, sans-serif";
+          var tag = "galat \u2212" + p.cut + "%", tw = ctx.measureText(tag).width;
+          // phones: the number alone; the list under the map names the ports
+          var narrow = m.W < 560;
+          if (narrow && !hot) return;
+          var bw = Math.max(nw, tw) + 14, bh = 38;
+          var left = ANCHOR[p.code] === "left" || (narrow && x + bw + 10 > m.W);
+          var bx = left ? x - 6 - bw : x + 6, by = side > 0 ? y - 8 - bh : y + 8;
+          ctx.fillStyle = "#0B2545"; ctx.fillRect(bx, by, bw, bh);
+          ctx.lineWidth = hot ? 2 : 1; ctx.strokeStyle = hot ? "#F4B400" : "#3A5A80"; ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+          ctx.textAlign = "left";
+          ctx.font = "600 13px 'Hanken Grotesk', system-ui, sans-serif"; ctx.fillStyle = "#FFFFFF"; ctx.fillText(name, bx + 7, by + 16);
+          ctx.font = "600 12px 'Hanken Grotesk', system-ui, sans-serif"; ctx.fillStyle = "#F6D88A"; ctx.fillText(tag, bx + 7, by + 31);
+        });
+        ctx.restore();
+      },
+      onReady: function (m) {
+        start = m.w && m.w.start; hours = m.w ? m.w.hours : 72;
+        slider.max = String(hours - 1);
+        var now = start ? Math.floor((Date.now() - Date.parse(start + ":00+07:00")) / 3600000) : 0;
+        if (!(now >= 0 && now < hours)) now = 0;
+        slider.value = String(now);
+        setHour(now);
+        paintBands();
+      }
+    });
+    function stamp(h) {
+      if (!start) return "";
+      var iso = new Date(Date.parse(start + ":00Z") + h * 3600000).toISOString().slice(0, 16);
+      return M.dayCompact(iso) + ", " + M.clock(iso) + " WIB";
+    }
+    function setHour(h) { gmap.set(h); when.textContent = stamp(h); }
+    slider.addEventListener("input", function () { setHour(+slider.value); });
+    function paintBands() {
+      var host = document.getElementById("gis-bands");
+      host.innerHTML = "";
+      gmap.bands(2.5).forEach(function (b) {
+        var s = document.createElement("span");
+        s.innerHTML = '<i class="gk-sw"></i>';
+        s.firstChild.style.background = b.colour;
+        s.appendChild(document.createTextNode(b.label));
+        host.appendChild(s);
+      });
+    }
+    function pick(code) {
+      var p = portBy[code]; if (!p) return;
+      gmap.focus = p;
+      list.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-port") === code)); });
+      gmap.set(+slider.value);
+    }
+    list.addEventListener("click", function (e) { var b = e.target.closest("button[data-port]"); if (b) pick(b.getAttribute("data-port")); });
+    gisCanvas.addEventListener("click", function (e) {
+      var r = gisCanvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, best = null, bd = 34;
+      gisData.forEach(function (p) { var d = Math.hypot(gmap.x(p.lon) - x, gmap.y(p.lat) - y); if (d < bd) { bd = d; best = p; } });
+      if (best) pick(best.code);
+    });
   }
 
   // --------------------------------------------------------------- proof
