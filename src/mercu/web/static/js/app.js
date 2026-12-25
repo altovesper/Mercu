@@ -31,7 +31,7 @@
     replay: $("replay-info"), port: $("pick-port"), boat: $("pick-boat"), demo: $("pick-demo"),
     sheet: $("sheet"), sheetBody: $("sheet-body"), sheetTitle: $("sheet-title")
   };
-  var scene = new window.MercuScene(els.scene.querySelector("canvas"), { light: els.scene.getAttribute("data-light"), mirror: true });
+  var scene = new window.MercuScene(els.scene.querySelector("canvas"), { light: els.scene.getAttribute("data-light"), mirror: true, sweep: true });
   var readout = {
     when: els.now.querySelector('[data-r="when"]'),
     level: els.now.querySelector('[data-r="level"]')

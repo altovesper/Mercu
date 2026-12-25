@@ -104,6 +104,7 @@
 
   var STARS = seeded(56, 7);
   var STREAKS = seeded(44, 19);
+  var VILLAGE = seeded(26, 31);
 
   function Scene(canvas, opts) {
     opts = opts || {};
@@ -122,6 +123,9 @@
     this.w = 0; this.h = 0; this.dpr = 1;
     this.streaks = STREAKS.map(function (s) { return { x: s[0], y: s[1], k: s[2] }; });
     this.sched = parseLight(opts.light);
+    // One page-load moment: the sky runs from half a day earlier to the hour
+    // shown, so the harbour passes through dusk or dawn once.
+    this.sweepOnStart = !!opts.sweep && !this.still;
     var self = this;
     this._frame = function (ts) { self.frame(ts); };
     this.resize();
@@ -175,6 +179,7 @@
     if (!this.cur || this.still) {
       this.cur = Object.assign({}, tgt);
       this.cur.col = tgt.col.slice();
+      if (this.sweepOnStart) { this.sweepOnStart = false; this.sweep = { back: 12, t: 0, dur: 3.2 }; this.cur.clock = (tgt.clock + 12) % 24; }
     }
     this.drawIfStill();
     if (!this.still) this.start();
@@ -206,7 +211,14 @@
     var c = this.cur, g = this.target, k = 1 - Math.exp(-dt * 5);
     ["hs50", "hs90", "wind", "period", "p", "sea", "moor", "beach"].forEach(function (key) { c[key] += (g[key] - c[key]) * k; });
     // shortest way round the clock and the compass
-    var dh = ((g.clock - c.clock + 36) % 24) - 12; c.clock = (c.clock + dh * k + 24) % 24;
+    if (this.sweep) {
+      var sw = this.sweep; sw.t += dt;
+      var q = clamp(sw.t / sw.dur, 0, 1), e = q < 0.5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2;
+      c.clock = (g.clock - sw.back * (1 - e) + 48) % 24;
+      if (q >= 1) this.sweep = null;
+    } else {
+      var dh = ((g.clock - c.clock + 36) % 24) - 12; c.clock = (c.clock + dh * k * 0.6 + 24) % 24;
+    }
     var dd = ((g.dir - c.dir + 540) % 360) - 180; c.dir = (c.dir + dd * k + 360) % 360;
     c.col = mix(c.col, g.col, k);
     c.level = g.level; c.limit = g.limit;
@@ -258,6 +270,15 @@
     g = ctx.createLinearGradient(0, y0, 0, H);
     g.addColorStop(0, rgb(seaTop)); g.addColorStop(1, rgb(seaDeep));
     ctx.fillStyle = g; ctx.fillRect(0, y0, W, H - y0);
+    // the sun or moon's path on the water: short solid dashes under it
+    if (by < y0) {
+      var glint = body === "sun" ? mix(seaTop, hex("#FFF1CC"), 0.35 + 0.35 * (1 - Math.sin(Math.PI * clamp(frac, 0, 1)))) : mix(seaTop, hex("#F1EEE4"), 0.45 * (1 - dl));
+      ctx.fillStyle = rgb(glint);
+      for (var gi = 0; gi < 9; gi++) {
+        var gy = y0 + 3 + gi * (H - y0) * 0.012, gw = (6 + gi * 3.2) * (0.7 + 0.3 * Math.sin((this.still ? 0 : t) * 2 + gi * 1.7));
+        ctx.fillRect(bx - gw / 2 + Math.sin(gi * 2.3) * 4, gy, gw, 1.6);
+      }
+    }
 
     // waves
     var pxm = (H - y0) * 0.06;
@@ -385,6 +406,16 @@
       }
       ctx.lineTo(W, y0 + 1); ctx.closePath(); ctx.fill();
     }
+    // a village along the shore: windows lit after dusk
+    var night = 1 - daylight(this.cur.clock);
+    if (night > 0.15) {
+      ctx.fillStyle = rgb(mix(near, hex("#F6D88A"), 0.35 + 0.6 * night));
+      for (var v = 0; v < VILLAGE.length; v++) {
+        var vv = VILLAGE[v];
+        if (vv[2] > night + 0.15) continue;
+        ctx.fillRect(W * (0.4 + vv[0] * 0.55), y0 - H * (0.004 + vv[1] * 0.02), 1.8, 1.8);
+      }
+    }
   };
 
   // A rubble breakwater running in from the right, with a small harbour
@@ -404,6 +435,11 @@
     ctx.lineTo(W, bot); ctx.closePath(); ctx.fill();
     // harbour light: a short post, lamp flashing white every 3 s
     var u = (H - y0) / 120, px = x0 + 10 * u;
+    // the post stands on a concrete block set on the rubble at this point
+    var ground = top - ((Math.sin(px * 0.37) + Math.sin(px * 0.11)) * 0.5 + 1) * 1.4;
+    top = ground + 2 * u;
+    ctx.fillStyle = rgb(mix(hex("#1C2532"), hex("#7E868F"), dl));
+    ctx.fillRect(px - 4 * u, ground - 2.5 * u, 8 * u, 4 * u);
     ctx.fillStyle = rgb(mix(hex("#C9CED6"), hex("#F2F0EA"), dl));
     ctx.fillRect(px - 1.5 * u, top - 14 * u, 3 * u, 12 * u);
     ctx.fillStyle = rgb(col);
@@ -421,22 +457,22 @@
   Scene.prototype.drawBeach = function (ctx, W, H, y0, dl, c, boatCol) {
     // a cove of sand tucked against the foot of the cliff
     var col = mix(hex("#1A2638"), hex("#CDB88C"), dl * 0.85);
-    var x0 = W * 0.258, top = H - (H - y0) * 0.2;
+    var x0 = this.site(W, H, y0).foot, top = H - (H - y0) * 0.2;
     ctx.fillStyle = rgb(col);
     ctx.beginPath();
     ctx.moveTo(x0 - 2, H);
     ctx.lineTo(x0 - 2, top);
-    ctx.bezierCurveTo(W * 0.32, top - (H - y0) * 0.01, W * 0.4, H - (H - y0) * 0.1, W * 0.5, H);
+    ctx.bezierCurveTo(x0 + W * 0.06, top - (H - y0) * 0.01, x0 + W * 0.14, H - (H - y0) * 0.1, x0 + W * 0.24, H);
     ctx.closePath(); ctx.fill();
     // wet sand and the surf line along its edge
     ctx.strokeStyle = rgb(mix(col, hex("#F7F5EF"), 0.5 + 0.2 * dl)); ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.moveTo(x0, top + 3);
-    ctx.bezierCurveTo(W * 0.32, top + 2 - (H - y0) * 0.01, W * 0.4, H - (H - y0) * 0.1 + 3, W * 0.5, H + 3); ctx.stroke();
+    ctx.bezierCurveTo(x0 + W * 0.06, top + 2 - (H - y0) * 0.01, x0 + W * 0.14, H - (H - y0) * 0.1 + 3, x0 + W * 0.24, H + 3); ctx.stroke();
     if (c.beach > 0.02) {
       ctx.globalAlpha = c.beach;
       var s = Math.max(0.7, H / 290);
-      this.jukung(ctx, W * 0.3, H - (H - y0) * 0.15, s, -0.06, false, boatCol, null);
-      this.jukung(ctx, W * 0.36, H - (H - y0) * 0.05, s * 1.1, -0.14, false, boatCol, null);
+      this.jukung(ctx, x0 + W * 0.045, H - (H - y0) * 0.15, s, -0.06, false, boatCol, null);
+      this.jukung(ctx, x0 + W * 0.1, H - (H - y0) * 0.05, s * 1.1, -0.14, false, boatCol, null);
       ctx.globalAlpha = 1;
     }
   };
@@ -482,41 +518,46 @@
     ctx.restore();
   };
 
+  // Where the tower stands and how wide the clifftop must be to hold it and
+  // the keeper's house: the flat top always reaches past the house.
+  Scene.prototype.site = function (W, H, y0) {
+    var u = (H * 0.34) / 100;
+    var lx = Math.max(W * 0.1, 12 * u + 8);
+    var edge = Math.max(W * 0.19, lx + 40 * u);
+    return { u: u, lx: lx, top: y0 - H * 0.128, edge: edge, foot: edge + W * 0.075 };
+  };
+
   Scene.prototype.drawHeadland = function (ctx, W, H, y0, dl) {
+    var s = this.site(W, H, y0), P = s.top, e = s.edge;
     var col = mix(hex("#030D1C"), hex("#22385A"), dl);
-    var pts = [
-      [0, y0 - H * 0.115], [W * 0.04, y0 - H * 0.125], [W * 0.15, y0 - H * 0.13],
-      [W * 0.185, y0 - H * 0.12], [W * 0.2, y0 - H * 0.085], [W * 0.213, y0 - H * 0.05],
-      [W * 0.226, y0 - H * 0.02], [W * 0.242, y0 + H * 0.05], [W * 0.258, y0 + H * 0.14],
-      [W * 0.258, H], [0, H]
-    ];
+    var face = [[e, P], [e + W * 0.012, y0 - H * 0.1], [e + W * 0.024, y0 - H * 0.062], [e + W * 0.037, y0 - H * 0.026],
+      [e + W * 0.055, y0 + H * 0.05], [e + W * 0.075, y0 + H * 0.14], [e + W * 0.075, H]];
     ctx.beginPath();
-    ctx.moveTo(pts[0][0], pts[0][1]);
-    for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.moveTo(0, H); ctx.lineTo(0, P);
+    for (var i = 0; i < face.length; i++) ctx.lineTo(face[i][0], face[i][1]);
     ctx.closePath();
     ctx.fillStyle = rgb(col); ctx.fill();
-    // the seaward face catches the light: two lighter facets
-    var lit = mix(col, hex("#5E7CA0"), 0.28 + 0.22 * dl);
-    ctx.fillStyle = rgb(lit);
+    // the seaward face catches the light
+    ctx.fillStyle = rgb(mix(col, hex("#5E7CA0"), 0.28 + 0.22 * dl));
     ctx.beginPath();
-    ctx.moveTo(W * 0.185, y0 - H * 0.12); ctx.lineTo(W * 0.2, y0 - H * 0.085); ctx.lineTo(W * 0.213, y0 - H * 0.05);
-    ctx.lineTo(W * 0.226, y0 - H * 0.02); ctx.lineTo(W * 0.242, y0 + H * 0.05); ctx.lineTo(W * 0.258, y0 + H * 0.14);
-    ctx.lineTo(W * 0.232, y0 + H * 0.14); ctx.lineTo(W * 0.214, y0 + H * 0.02); ctx.lineTo(W * 0.196, y0 - H * 0.06);
+    ctx.moveTo(face[0][0], face[0][1]);
+    for (i = 1; i < 6; i++) ctx.lineTo(face[i][0], face[i][1]);
+    ctx.lineTo(e + W * 0.05, y0 + H * 0.14); ctx.lineTo(e + W * 0.03, y0 + H * 0.02); ctx.lineTo(e + W * 0.012, y0 - H * 0.07);
     ctx.closePath(); ctx.fill();
     // rock strata
     ctx.strokeStyle = rgb(mix(col, hex("#000814"), 0.18)); ctx.lineWidth = 1.2;
     ctx.beginPath();
-    var strata = [0.02, 0.06, 0.1, 0.16];
+    var strata = [0.0, 0.05, 0.1, 0.16];
     for (var k = 0; k < strata.length; k++) {
       var yy = y0 + H * strata[k] - H * 0.06;
-      ctx.moveTo(W * 0.04, yy + H * 0.012 * k); ctx.quadraticCurveTo(W * 0.12, yy - H * 0.01, W * (0.2 + 0.012 * k), yy + H * 0.006);
+      ctx.moveTo(W * 0.03, yy + H * 0.01 * k); ctx.quadraticCurveTo(e * 0.6, yy - H * 0.01, e + W * 0.012 * (k + 1), yy + H * 0.006);
     }
     ctx.stroke();
-    // grass along the top
+    // turf over the whole clifftop, rolling over the edge
     ctx.fillStyle = rgb(mix(hex("#0C2420"), hex("#4F7A48"), dl));
     ctx.beginPath();
-    ctx.moveTo(0, y0 - H * 0.115); ctx.lineTo(W * 0.04, y0 - H * 0.125); ctx.lineTo(W * 0.15, y0 - H * 0.13); ctx.lineTo(W * 0.185, y0 - H * 0.12);
-    ctx.lineTo(W * 0.19, y0 - H * 0.108); ctx.quadraticCurveTo(W * 0.1, y0 - H * 0.112, 0, y0 - H * 0.1);
+    ctx.moveTo(0, P - 1); ctx.lineTo(e, P - 1); ctx.quadraticCurveTo(e + W * 0.008, P, e + W * 0.01, P + H * 0.012);
+    ctx.quadraticCurveTo(e * 0.5, P + H * 0.016, 0, P + H * 0.012);
     ctx.closePath(); ctx.fill();
   };
 
@@ -538,9 +579,8 @@
   // A classic tapered lighthouse: tower with two dark bands, gallery deck,
   // glazed lantern room lit in the level colour, domed cap.
   Scene.prototype.drawLight = function (ctx, W, H, y0, dl, c, t) {
-    var plateau = y0 - H * 0.128;
-    var u = (H * 0.34) / 100; // the tower is 100 units tall
-    var lx = Math.max(W * 0.1, 12 * (H * 0.34) / 100 + 8);
+    var st = this.site(W, H, y0);
+    var plateau = st.top, u = st.u, lx = st.lx; // the tower is 100 units tall
     function X(x) { return lx + x * u; }
     function Y(y) { return plateau - y * u; }
     var white = rgb(mix(hex("#D9DDE3"), hex("#F7F5EF"), dl));
@@ -551,27 +591,46 @@
 
     // The beam shows while the lantern flashes, sweeping slightly as it
     // passes the viewer; between flashes only a faint ghost stays at night.
-    var I = this.still ? 1 : lightAt(this.sched, t);
-    var ph = this.still ? 0.5 : flashPhase(this.sched, t);
-    this.intensity = I;
-    var aim = Math.atan2((y0 - 6) - lc[1], W * 0.95) + (ph >= 0 ? (ph - 0.5) * 0.07 : 0);
-    // A flat two-tone wedge in the sky while the lantern flashes after dusk.
+    // A rotating lens: one panel per flash in the chart characteristic. A
+    // panel's beam faces the viewer exactly when the chart says it flashes,
+    // so the lantern brightens as a beam swings round towards us.
     var sk = skyAt(c.clock);
-    if (night > 0.25 && I > 0.5) {
-      var reach = W * 1.05;
+    var sched = this.sched, P = sched.period;
+    var beams = [], I = 0;
+    for (var bi = 0; bi < sched.on.length; bi++) {
+      var mid = sched.on[bi][0] + sched.on[bi][1] / 2;
+      var th = Math.PI / 2 + 2 * Math.PI * ((this.still ? mid - 0.9 : t) - mid) / P;
+      var dx = Math.cos(th), f = Math.sin(th);
+      var off = Math.abs(Math.atan2(Math.sin(th - Math.PI / 2), Math.cos(th - Math.PI / 2)));
+      var half = Math.PI * sched.on[bi][1] / P + 0.04;
+      I = Math.max(I, clamp(1 - (off - half) / 0.08, 0, 1) * (off < half + 0.08 ? 1 : 0));
+      beams.push({ dx: dx, f: f });
+    }
+    if (this.still) I = 0.6;
+    this.intensity = I;
+    // the beam is the lamp's pale light, tinted by the level colour
+    var lamp = mix(hex("#FFF4CF"), col, 0.3);
+    var reach = W * 1.1, tilt = Math.atan2((y0 - 6) - lc[1], W * 0.95);
+    function beam(b) {
+      if (night < 0.2) return;
+      var side = b.dx >= 0 ? 1 : -1, L = reach * (0.06 + 0.94 * Math.abs(b.dx));
+      var face = Math.max(0, b.f);
+      var s = night * (b.f >= 0 ? 0.07 + 0.15 * face : 0.05);
+      var half0 = 2.2 * u, halfEnd = half0 + L * 0.028 + 8 * u * face * face;
       ctx.save();
       ctx.beginPath(); ctx.rect(0, 0, W, y0); ctx.clip();
       ctx.translate(lc[0], lc[1]);
-      ctx.rotate(aim);
-      var half0 = 3 * u, halfEnd = half0 + reach * 0.085;
+      ctx.rotate(side > 0 ? tilt : Math.PI - tilt);
       ctx.beginPath();
-      ctx.moveTo(0, -half0); ctx.lineTo(reach, -halfEnd); ctx.lineTo(reach, halfEnd); ctx.lineTo(0, half0);
-      ctx.closePath(); ctx.fillStyle = rgb(mix(sk.top, col, 0.22 * night)); ctx.fill();
+      ctx.moveTo(0, -half0); ctx.lineTo(L, -halfEnd); ctx.lineTo(L, halfEnd); ctx.lineTo(0, half0); ctx.closePath();
+      ctx.fillStyle = rgb(mix(sk.top, lamp, s)); ctx.fill();
       ctx.beginPath();
-      ctx.moveTo(0, -half0 * 0.6); ctx.lineTo(reach * 0.6, -halfEnd * 0.32); ctx.lineTo(reach * 0.6, halfEnd * 0.32); ctx.lineTo(0, half0 * 0.6);
-      ctx.closePath(); ctx.fillStyle = rgb(mix(sk.top, col, 0.42 * night)); ctx.fill();
+      ctx.moveTo(0, -half0 * 0.55); ctx.lineTo(L * 0.7, -halfEnd * 0.35); ctx.lineTo(L * 0.7, halfEnd * 0.35); ctx.lineTo(0, half0 * 0.55); ctx.closePath();
+      ctx.fillStyle = rgb(mix(sk.top, lamp, Math.min(1, s * 1.9))); ctx.fill();
       ctx.restore();
     }
+    // beams pointing away pass behind the tower
+    beams.forEach(function (b) { if (b.f < 0) beam(b); });
 
     function quad(x1, y1, x2, y2, fill) {
       // a horizontal slice of the tapered tower between heights y1 and y2
@@ -581,9 +640,11 @@
       ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
     }
     // a solid halo behind the lantern while it flashes after dusk
-    if (night > 0.25 && I > 0.5) {
-      ctx.fillStyle = rgb(mix(sk.top, col, 0.5 * night));
-      ctx.beginPath(); ctx.arc(lc[0], lc[1], 11 * u, 0, Math.PI * 2); ctx.fill();
+    if (night > 0.2 && I > 0.05) {
+      ctx.fillStyle = rgb(mix(sk.top, lamp, 0.22 * night));
+      ctx.beginPath(); ctx.arc(lc[0], lc[1], (7 + 10 * I) * u, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = rgb(mix(sk.top, lamp, 0.5 * night));
+      ctx.beginPath(); ctx.arc(lc[0], lc[1], (5 + 4 * I) * u, 0, Math.PI * 2); ctx.fill();
     }
     // keeper's house beside the tower, for scale
     ctx.fillStyle = white;
@@ -593,19 +654,32 @@
     ctx.fillRect(X(15), Y(9), 4 * u, 5 * u);
     ctx.fillStyle = rgb(mix(hex("#8FA3BA"), hex("#F6D88A"), 0.3 + 0.7 * night));
     ctx.fillRect(X(25), Y(10), 4 * u, 4 * u);
+    // stone plinth the tower stands on, set into the ground
+    ctx.fillStyle = rgb(mix(hex("#2A3442"), hex("#8C939C"), dl));
+    ctx.fillRect(X(-11), Y(4), 22 * u, 7 * u);
+    ctx.fillStyle = rgb(mix(hex("#1C2532"), hex("#6E7781"), dl));
+    ctx.fillRect(X(-11), Y(4), 22 * u, 1.2 * u);
     // tower with two bands
-    quad(0, 0, 0, 66, white);
+    quad(0, 3.5, 0, 66, white);
     quad(0, 16, 0, 26, dark);
     quad(0, 40, 0, 50, dark);
     // the shaded side of the tower, away from the sun
     var shade = rgb(mix(mix(hex("#D9DDE3"), hex("#F7F5EF"), dl), hex("#5E6E86"), 0.32));
     ctx.fillStyle = shade;
-    ctx.beginPath(); ctx.moveTo(X(3), Y(0)); ctx.lineTo(X(9), Y(0)); ctx.lineTo(X(9 - 66 * 0.035), Y(66)); ctx.lineTo(X(2.2), Y(66)); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(X(3), Y(3.5)); ctx.lineTo(X(9 - 3.5 * 0.035), Y(3.5)); ctx.lineTo(X(9 - 66 * 0.035), Y(66)); ctx.lineTo(X(2.2), Y(66)); ctx.closePath(); ctx.fill();
     ctx.fillStyle = rgb(mix(hex("#0A1F3B"), hex("#22406A"), dl));
     ctx.beginPath(); ctx.moveTo(X(3 - 16 * 0.012), Y(16)); ctx.lineTo(X(9 - 16 * 0.035), Y(16)); ctx.lineTo(X(9 - 26 * 0.035), Y(26)); ctx.lineTo(X(3 - 26 * 0.012), Y(26)); ctx.closePath(); ctx.fill();
     ctx.beginPath(); ctx.moveTo(X(3 - 40 * 0.012), Y(40)); ctx.lineTo(X(9 - 40 * 0.035), Y(40)); ctx.lineTo(X(9 - 50 * 0.035), Y(50)); ctx.lineTo(X(3 - 50 * 0.012), Y(50)); ctx.closePath(); ctx.fill();
     // a small door
-    ctx.fillStyle = dark; ctx.fillRect(X(-1.6), Y(6), 3.2 * u, 6 * u);
+    ctx.fillStyle = dark; ctx.fillRect(X(-1.6), Y(10), 3.2 * u, 6 * u);
+    // beams facing us cross in front of the tower
+    beams.forEach(function (b) { if (b.f >= 0) beam(b); });
+    // grass grows over the feet of the plinth and the house
+    ctx.fillStyle = rgb(mix(hex("#0C2420"), hex("#4F7A48"), dl));
+    ctx.beginPath();
+    ctx.moveTo(X(-16), Y(-4));
+    for (var gx = -16; gx <= 38; gx += 2) ctx.lineTo(X(gx), Y(gx % 4 === 0 ? 1.6 : 0.6));
+    ctx.lineTo(X(38), Y(-4)); ctx.closePath(); ctx.fill();
     // gallery deck and rail
     ctx.fillStyle = dark;
     ctx.fillRect(X(-9), Y(69), 18 * u, 3 * u);
