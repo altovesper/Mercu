@@ -4,8 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Mercu{% endblock %}</title>
-  <meta name="description" content="{% block description %}Mercu mengubah prakiraan gelombang dan angin menjadi jendela aman melaut per jenis perahu. Proyek contoh SCRIPTA Team.{% endblock %}">
+  <meta name="description" content="{% block description %}Mercu mengubah prakiraan gelombang dan angin menjadi jendela aman melaut per jenis perahu, dikoreksi machine learning dan diuji terhadap 21 kecelakaan nyata. Dibangun oleh SCRIPTA Team.{% endblock %}">
   <meta name="theme-color" content="#0B2545">
+  <link rel="canonical" href="https://mercu.scripta.web.id{{ request.url.path }}">
+  <meta name="author" content="SCRIPTA Team">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:site_name" content="Mercu">
+  <meta property="og:url" content="https://mercu.scripta.web.id{{ request.url.path }}">
+  <meta property="og:title" content="{{ self.title() }}">
+  <meta property="og:description" content="{{ self.description() }}">
+  <meta property="og:image" content="https://mercu.scripta.web.id/static/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://mercu.scripta.web.id/static/og.jpg">
+  {% if nav == 'landing' or request.url.path == '/' %}<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Mercu", "alternateName": "Mercu: Safe-to-Sail Windows", "url": "https://mercu.scripta.web.id/", "description": "Mercu mengubah prakiraan gelombang dan angin menjadi jendela aman melaut per jenis perahu, dikoreksi machine learning dan diuji terhadap 21 kecelakaan nyata. Dibangun oleh SCRIPTA Team.", "applicationCategory": "WeatherApplication", "operatingSystem": "Web, Android, iOS", "inLanguage": "id", "image": "https://mercu.scripta.web.id/static/og.jpg", "isAccessibleForFree": true, "creator": {"@type": "Organization", "name": "SCRIPTA Team", "url": "https://scripta.web.id"}}</script>{% endif %}
   <link rel="icon" href="/static/brand/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/static/brand/icon-192.png">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -14,6 +28,10 @@
   <link rel="stylesheet" href="{{ asset('css/mercu.css') }}">
 </head>
 <body class="page-{{ nav or 'other' }}">
+<svg width="0" height="0" class="clip-defs" aria-hidden="true" focusable="false"><defs>
+      <clipPath id="harbour-clip" clipPathUnits="objectBoundingBox"><path d="M.07 0C.02 .18 .09 .3 .05 .46S.01 .74 .06 .86 .03 .97 .04 1H1V0Z"/></clipPath>
+      <clipPath id="harbour-clip-top" clipPathUnits="objectBoundingBox"><path d="M0 .07C.16 .01 .3 .09 .48 .05S.8 0 1 .06V1H0Z"/></clipPath>
+    </defs></svg>
   <a class="skip" href="#isi">Lompat ke isi</a>
   <header class="site-head">
     <div class="wrap head-row">
@@ -24,6 +42,7 @@
         <a href="/app" {% if nav == 'app' %}aria-current="page"{% endif %}>Aplikasi</a>
         <a href="/kelompok" {% if nav == 'kelompok' %}aria-current="page"{% endif %}>Ringkasan kelompok</a>
         <a href="/pulang" {% if nav == 'pulang' %}aria-current="page"{% endif %}>Kabar pulang</a>
+        <a href="/metode" {% if nav == 'metode' %}aria-current="page"{% endif %}>Metode</a>
         <a href="/panduan" {% if nav == 'panduan' %}aria-current="page"{% endif %}>Panduan</a>
       </nav>
       <details class="nav-menu">
@@ -32,7 +51,8 @@
           <a href="/app" {% if nav == 'app' %}aria-current="page"{% endif %}>Aplikasi</a>
           <a href="/kelompok" {% if nav == 'kelompok' %}aria-current="page"{% endif %}>Ringkasan kelompok</a>
           <a href="/pulang" {% if nav == 'pulang' %}aria-current="page"{% endif %}>Kabar pulang</a>
-          <a href="/panduan" {% if nav == 'panduan' %}aria-current="page"{% endif %}>Panduan</a>
+          <a href="/metode" {% if nav == 'metode' %}aria-current="page"{% endif %}>Metode</a>
+        <a href="/panduan" {% if nav == 'panduan' %}aria-current="page"{% endif %}>Panduan</a>
         </div>
       </details>
     </div>
@@ -49,11 +69,11 @@
     <div class="wrap foot-grid">
       <div class="foot-brand">
         <img class="foot-emblem" src="/static/brand/mercu-emblem-reverse.svg" alt="Mercu" width="96" height="96">
-        <p>Jendela aman melaut per jenis perahu, untuk enam pelabuhan contoh.</p>
+        <p>Jendela aman melaut per jenis perahu, untuk enam pelabuhan di Jawa dan Sulawesi.</p>
       </div>
       <div class="foot-scripta">
         <span class="scripta-tile"><img src="/static/brand/scripta-logo-192.png" alt="SCRIPTA" width="48" height="46"></span>
-        <p><strong>Proyek SCRIPTA Team.</strong> Ini proyek contoh untuk portofolio: tidak ada nelayan, kelompok, atau pelabuhan yang memakai aplikasi ini sungguhan. <a href="https://scripta.web.id">scripta.web.id</a></p>
+        <p><strong>Salah satu proyek SCRIPTA Team.</strong> Data laut dan cuacanya nyata dari Open-Meteo dan ERA5, diolah, dilatih, dan diuji sendiri. Butuh aplikasi yang sama seriusnya untuk usaha atau instansi Anda? <a href="https://scripta.web.id">scripta.web.id</a></p>
       </div>
       <div class="foot-credit">
         <p>Data cuaca oleh <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0). Reanalisis ERA5 dari Copernicus melalui Open-Meteo.</p>

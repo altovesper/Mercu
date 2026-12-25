@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Metode · Mercu{% endblock %}
+{% block main %}
+<section class="band band-page">
+  <div class="band-chart" aria-hidden="true">{{ chart('prigi', 1440, 420, land=0.12, night=True) }}</div>
+  <div class="wrap band-inner page-head">
+    <div>
+      <p class="page-kicker">Metode</p>
+      <h1>Cara Mercu membuat prakiraan, dan seberapa sering benar</h1>
+      <p>Semua angka di halaman ini berasal dari uji ulang tahun 2025: model dilatih dengan data 2023 sampai 2024, lalu diminta meramal 2025 tanpa melihatnya.</p>
+    </div>
+    {% if run %}
+    <p class="run-state">Putaran terakhir {{ run.issued }}. Berikutnya sekitar {{ run.next }} WIB.</p>
+    {% endif %}
+  </div>
+  <div class="shore" aria-hidden="true"></div>
+</section>
+
+<div class="wrap method">
+
+  <section class="m-sec" aria-labelledby="alur">
+    <h2 id="alur">Satu putaran, empat kali sehari</h2>
+    <p class="m-lede">Server menjalankan langkah ini sendiri tiap 6 jam. Tidak ada angka yang diketik tangan.</p>
+    <ol class="m-flow">
+      <li><strong>Ambil prakiraan</strong><span>Gelombang, periode, arah, dan angin 72 jam ke depan untuk titik lepas pantai tiap pelabuhan, dari Open-Meteo.</span></li>
+      <li><strong>Koreksi untuk titik itu</strong><span>Model LightGBM menggeser angka mentah sesuai kebiasaan teluk itu dan memberi rentang p10, p50, p90.</span></li>
+      <li><strong>Hitung peluang per perahu</strong><span>Peluang gelombang atau angin melewati batas tiap jenis perahu, dikalibrasi agar 30% berarti sekitar tiga dari sepuluh kali.</span></li>
+      <li><strong>Ubah jadi keputusan</strong><span>Aman di bawah 20%, bahaya di atas 50%. Lalu dicari jam berangkat dan jam pulang yang masuk akal.</span></li>
+      <li><strong>Simpan dan tampilkan</strong><span>Hasil ditulis untuk aplikasi, peta gelombang di beranda digambar ulang, dan prakiraan disimpan ke arsip.</span></li>
+    </ol>
+  </section>
+
+  <section class="m-sec" aria-labelledby="data">
+    <h2 id="data">Data yang dipakai</h2>
+    <p class="m-lede">Tiga tahun data per jam untuk enam pelabuhan. ERA5, reanalisis cuaca Eropa, dipakai sebagai "yang benar terjadi" karena tidak ada pelampung ukur di keenam titik ini.</p>
+    <div class="table-wrap">
+      <table class="m-table">
+        <thead><tr><th>Pelabuhan</th><th>Periode</th><th class="num">Jam</th><th class="num">Gelombang</th><th class="num">ERA5</th><th class="num">Angin</th><th class="num">Prakiraan angin H-1</th></tr></thead>
+        <tbody>
+          {% for c in m.coverage %}
+          <tr><td>{{ c.name }}</td><td>{{ c.first }}–{{ c.last }}</td><td class="num">{{ '{:,}'.format(c.hours).replace(',', '.') }}</td><td class="num">{{ num(c.waves, 0) }}%</td><td class="num">{{ num(c.truth, 0) }}%</td><td class="num">{{ num(c.wind, 0) }}%</td><td class="num">{{ num(c.wind_fc, 0) }}%</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="m-note">Persen adalah jam yang terisi. Arsip prakiraan angin H-1 baru tersedia mulai awal 2024, karena itu 65%.</p>
+  </section>
+
+  <section class="m-sec" aria-labelledby="galat">
+    <h2 id="galat">Seberapa dekat ramalan tinggi gelombang</h2>
+    <p class="m-lede">Batang biru tua adalah galat Mercu, batang abu-abu galat angka mentah aplikasi prakiraan, per tiga bulan di 2025. Makin pendek makin dekat dengan yang terjadi. Satuannya meter (skor pinball rata-rata p10, p50, p90).</p>
+    <div class="m-key"><span><i class="k-model"></i>Mercu</span><span><i class="k-raw"></i>Angka mentah</span></div>
+    <div class="m-grid">
+      {% for p in m.ports %}
+      {% set top = [p.quarters | map(attribute='raw') | max, p.quarters | map(attribute='model') | max] | max %}
+      <figure class="m-panel">
+        <figcaption><strong>{{ p.name }}</strong><span>Galat {{ ((1 - p.model / p.raw) * 100) | round | int }}% lebih kecil</span></figcaption>
+        <svg viewBox="0 0 300 150" role="img" aria-label="{{ p.name }}: galat Mercu {{ num(p.model, 3) }} m, angka mentah {{ num(p.raw, 3) }} m sepanjang 2025.">
+          <line x1="0" x2="300" y1="120" y2="120" class="base"/>
+          {% for q in p.quarters %}
+          {% set x = loop.index0 * 75 + 12 %}
+          {% set hr = (q.raw / top * 96) | round(1) %}
+          {% set hm = (q.model / top * 96) | round(1) %}
+          <rect x="{{ x }}" y="{{ 120 - hm }}" width="24" height="{{ hm }}" class="b-model"/>
+          <rect x="{{ x + 26 }}" y="{{ 120 - hr }}" width="24" height="{{ hr }}" class="b-raw"/>
+          <text x="{{ x + 12 }}" y="{{ 120 - hm - 5 }}" text-anchor="middle" class="v">{{ num(q.model, 2) }}</text>
+          <text x="{{ x + 38 }}" y="{{ 120 - hr - 5 }}" text-anchor="middle" class="v">{{ num(q.raw, 2) }}</text>
+          <text x="{{ x + 25 }}" y="138" text-anchor="middle" class="ax">{{ q.q }}</text>
+          {% endfor %}
+        </svg>
+      </figure>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="m-sec m-two" aria-labelledby="peluang">
+    <div>
+      <h2 id="peluang">Peluang yang bisa dipercaya</h2>
+      <p class="m-lede">Bila Mercu berkata "peluang 40%", laut seharusnya memang melewati batas sekitar 4 dari 10 kali. Kotak kuning adalah kelompok jam 2025 menurut peluang yang diramal. Kotak yang dekat garis putus-putus berarti peluangnya jujur.</p>
+      <div class="table-wrap">
+      <table class="m-table m-skill">
+        <caption>Keunggulan dibanding rata-rata bulanan (Brier skill), perahu jukung, 2025</caption>
+        <thead><tr><th>Pelabuhan</th><th class="num">Jam di atas batas</th><th class="num">Keunggulan</th></tr></thead>
+        <tbody>
+          {% for p in m.ports %}
+          <tr><td>{{ p.name }}</td><td class="num">{{ num(p.base_rate * 100, 1) }}%</td><td class="num">{% if p.skill is none %}<span class="muted rare">laut jarang melewati batas</span>{% else %}{{ (p.skill * 100) | round | int }}%{% endif %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      <p class="m-note">Di Laut Jawa dan Selat Makassar laut hampir tidak pernah melewati batas jukung, jadi tidak ada yang bisa diungguli. Di Karangsong Mercu setara dengan rata-rata bulanan, dan halaman ini mengatakannya.</p>
+    </div>
+    <figure class="m-rel">
+      {% if reliability %}
+      {% set S = 320 %}
+      <svg viewBox="-44 -10 {{ S + 60 }} {{ S + 56 }}" role="img" aria-label="Diagram reliabilitas: peluang yang diramal dibanding yang terjadi.">
+        <rect x="0" y="0" width="{{ S }}" height="{{ S }}" class="frame"/>
+        {% for g in [0.25, 0.5, 0.75] %}
+        <line x1="{{ g * S }}" x2="{{ g * S }}" y1="0" y2="{{ S }}" class="grid"/>
+        <line y1="{{ S - g * S }}" y2="{{ S - g * S }}" x1="0" x2="{{ S }}" class="grid"/>
+        {% endfor %}
+        <line x1="0" y1="{{ S }}" x2="{{ S }}" y2="0" class="diag"/>
+        <polyline class="rel-line" points="{% for r in reliability %}{{ (r.forecast * S) | round(1) }},{{ (S - r.observed * S) | round(1) }} {% endfor %}"/>
+        {% for r in reliability %}
+        <rect x="{{ (r.forecast * S - 4) | round(1) }}" y="{{ (S - r.observed * S - 4) | round(1) }}" width="8" height="8" class="rel-dot"><title>Diramal {{ (r.forecast * 100) | round | int }}%, terjadi {{ (r.observed * 100) | round | int }}%, {{ r.n }} jam</title></rect>
+        {% endfor %}
+        {% for g in [0, 0.5, 1] %}
+        <text x="{{ g * S }}" y="{{ S + 18 }}" text-anchor="middle" class="ax">{{ (g * 100) | int }}%</text>
+        <text x="-8" y="{{ S - g * S + 4 }}" text-anchor="end" class="ax">{{ (g * 100) | int }}%</text>
+        {% endfor %}
+        <text x="{{ S / 2 }}" y="{{ S + 38 }}" text-anchor="middle" class="ax-t">peluang yang diramal</text>
+        <text x="-34" y="{{ S / 2 }}" text-anchor="middle" class="ax-t" transform="rotate(-90 -34 {{ S / 2 }})">yang terjadi</text>
+      </svg>
+      <figcaption>Gelombang, perahu jukung, semua pelabuhan, 2025.</figcaption>
+      {% endif %}
+    </figure>
+  </section>
+
+  <section class="m-sec" aria-labelledby="kejadian">
+    <h2 id="kejadian">Diuji terhadap {{ m.incidents | length }} kecelakaan yang diberitakan</h2>
+    <p class="m-lede">Tiap baris satu kecelakaan nelayan dari berita 2023 sampai 2025. Titik adalah gelombang tertinggi hari itu menurut ERA5, garis tegak adalah batas perahu di pelabuhan itu, warnanya kata Mercu untuk hari itu tanpa melihat ke belakang.</p>
+    <p class="m-finding"><strong>{{ m.above_flagged }} dari {{ m.above }}</strong> hari dengan gelombang di atas batas ditandai bahaya. <strong>{{ m.below }}</strong> kecelakaan lain terjadi saat laut regional di bawah batas; {{ m.below_safe }} di antaranya Mercu sebut aman. Penyebabnya ada di luar yang bisa dilihat data regional: ombak pecah di muara, perahu bocor, atau badai singkat. Karena itu peringatan BMKG dan syahbandar selalu didahulukan.</p>
+    <div class="m-key"><span><i class="k-aman"></i>Aman</span><span><i class="k-waspada"></i>Waspada</span><span><i class="k-bahaya"></i>Bahaya</span><span><i class="k-lim"></i>Batas perahu</span></div>
+    {% set rowh = 30 %}{% set x0 = 300 %}{% set x1 = 940 %}{% set top_m = 4 %}
+    <div class="table-wrap">
+    <svg class="m-dots" viewBox="0 0 960 {{ m.incidents | length * rowh + 40 }}" role="img" aria-label="Gelombang tertinggi pada {{ m.incidents | length }} hari kecelakaan dibanding batas perahu.">
+      {% for v in range(0, top_m + 1) %}
+      {% set gx = x0 + v / top_m * (x1 - x0) %}
+      <line x1="{{ gx }}" x2="{{ gx }}" y1="0" y2="{{ m.incidents | length * rowh }}" class="grid"/>
+      <text x="{{ gx }}" y="{{ m.incidents | length * rowh + 20 }}" text-anchor="middle" class="ax">{{ v }} m</text>
+      {% endfor %}
+      {% for i in m.incidents %}
+      {% set y = loop.index0 * rowh + rowh / 2 %}
+      {% set lx = x0 + i.limit / top_m * (x1 - x0) %}
+      {% set ox = x0 + [i.obs, top_m] | min / top_m * (x1 - x0) %}
+      <g>
+        <title>{{ i.date }}, {{ i.name }}: {{ i.boat }}, {{ i.cause }}. Gelombang {{ num(i.obs, 2) }} m, batas {{ num(i.limit, 1) }} m. Mercu: {{ level_word[i.level] }}. Sumber: {{ i.source }}.</title>
+        <text x="0" y="{{ y + 4 }}" class="d-date">{{ i.date[8:10] }}-{{ i.date[5:7] }}-{{ i.date[:4] }}</text>
+        <text x="86" y="{{ y + 4 }}" class="d-port">{{ i.name | replace('PPN ', '') | replace('PPP ', '') | replace('PPI ', '') | replace('Pelabuhan ', '') }}</text>
+        <line x1="{{ x0 }}" x2="{{ ox }}" y1="{{ y }}" y2="{{ y }}" class="d-stem"/>
+        <line x1="{{ lx }}" x2="{{ lx }}" y1="{{ y - 9 }}" y2="{{ y + 9 }}" class="d-lim"/>
+        <circle cx="{{ ox }}" cy="{{ y }}" r="7" class="d-{{ i.level }}"/>
+      </g>
+      {% endfor %}
+    </svg>
+    </div>
+    <p class="m-note">Daftar lengkap beserta tautan berita ada di <code>data/summary/incidents.csv</code>. Lokasi dari berita adalah perkiraan; ERA5 adalah rata-rata sel sekitar 30 km.</p>
+  </section>
+
+  <section class="m-sec">
+    {% include "_better.html" %}
+  </section>
+
+  <section class="m-sec" aria-labelledby="ulang">
+    <h2 id="ulang">Jalankan sendiri</h2>
+    <p class="m-lede">Semua langkah di atas bisa diulang dari repositori dengan data terbuka. Pengambilan data pertama memakan sekitar 40 menit.</p>
+    <pre class="m-code"><code>uv sync
+uv run mercu ingest      # tiga tahun data per jam, enam pelabuhan
+uv run mercu backtest    # uji ulang 2025, menulis data/summary
+uv run mercu incidents   # apa kata Mercu pada hari kecelakaan
+uv run mercu train       # model untuk prakiraan langsung
+uv run mercu forecast    # 72 jam ke depan dan peta gelombang
+uv run mercu web</code></pre>
+  </section>
+</div>
+{% endblock %}

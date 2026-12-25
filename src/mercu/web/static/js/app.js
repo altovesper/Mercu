@@ -31,7 +31,7 @@
     replay: $("replay-info"), port: $("pick-port"), boat: $("pick-boat"), demo: $("pick-demo"),
     sheet: $("sheet"), sheetBody: $("sheet-body"), sheetTitle: $("sheet-title")
   };
-  var scene = new window.MercuScene(els.scene.querySelector("canvas"), { light: els.scene.getAttribute("data-light"), mirror: true });
+  var scene = new window.MercuScene(els.scene.querySelector("canvas"), { light: els.scene.getAttribute("data-light"), mirror: true, sweep: true });
   var readout = {
     when: els.now.querySelector('[data-r="when"]'),
     level: els.now.querySelector('[data-r="level"]')
@@ -41,8 +41,9 @@
     lvl: document.querySelector('[data-h="lvl"]'),
     figs: document.querySelector('[data-h="figs"]')
   };
-  var strip = new window.MercuStrip($("app-strip"), {
+  var strip = new window.MercuReplay($("app-strip"), {
     compact: true,
+    label: "Garis waktu 72 jam. Geser atau pakai tombol panah untuk memilih jam, Enter untuk rinciannya.",
     onSelect: function (i) { state.i = i; showHour(); },
     onActivate: function (i) { state.i = i; showHour(); openSheet(); }
   });
@@ -132,8 +133,6 @@
     renderDecision();
     renderNote();
     els.stripSub.textContent = b.name;
-    document.querySelector('[data-k="obs"]').hidden = !s.replay;
-    document.querySelector('[data-k="inc"]').hidden = !(s.incident && s.incident.at);
     if (s.incident) {
       els.replay.hidden = false;
       els.replay.querySelector('[data-k="inc-text"]').textContent = s.incident.summary + " (" + s.incident.source + ")";

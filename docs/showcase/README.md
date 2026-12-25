@@ -4,6 +4,7 @@ Screenshots of the Mercu web app, taken with Playwright (headless Chromium, fres
 
 | Screen | Web | Mobile |
 |---|---|---|
+| Landing hero at 1920 × 1080, lighthouse and harbour with live forecast data | `landing-hero-live.png` | |
 | Landing, hero replay with the lighthouse scene and tide strip | `web-landing.png` | `mobile-landing.png` |
 | App, live forecast with decision card | `web-app.png` | `mobile-app.png` |
 | App, incident replay | `web-app-replay.png` | `mobile-app-replay.png` |

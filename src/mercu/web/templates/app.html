@@ -20,6 +20,7 @@
     <div class="band-chart" id="band-chart" data-port="{{ pc }}" aria-hidden="true">{{ chart(pc, 1440, 640, land=0.1, night=True) }}</div>
     <div class="band-scene scene" id="app-scene" data-light="{{ pl.light }}" {% if not snapshot %}hidden{% endif %}>
       <canvas aria-hidden="true"></canvas>
+      <svg class="harbour-edge" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M7 0C2 18 9 30 5 46S1 74 6 86 3 97 4 100" vector-effect="non-scaling-stroke"/></svg>
     </div>
     <div class="wrap band-inner">
       <div class="band-copy">
@@ -93,16 +94,8 @@
           <h2 class="card-title">72 jam ke depan</h2>
           <span class="block-sub" id="strip-sub">{% if snapshot %}{{ snapshot.boats[boat].name }}{% endif %}</span>
         </div>
-        <p class="card-lede">Geser garis waktu: mercusuar dan laut di atas ikut berubah.</p>
+        <p class="card-lede">Tiap batang satu jam: tingginya gelombang yang diramal, warnanya keputusan untuk perahu ini. Geser garis waktu, mercusuar dan laut di atas ikut berubah. Ketuk satu jam untuk rinciannya.</p>
         <div id="app-strip"></div>
-        <div class="legend" aria-hidden="true">
-          <span><i class="sw sw-aman"></i>Aman</span>
-          <span><i class="sw sw-waspada"></i>Waspada</span>
-          <span><i class="sw sw-bahaya"></i>Bahaya</span>
-          <span><i class="ln ln-dash"></i>Batas perahu</span>
-          <span data-k="obs" {% if not (snapshot and snapshot.replay) %}hidden{% endif %}><i class="ln ln-obs"></i>Yang terjadi (ERA5)</span>
-          <span data-k="inc" {% if not (snapshot and snapshot.incident and snapshot.incident.at) %}hidden{% endif %}><i class="ln-inc"></i>Kejadian</span>
-        </div>
         <div class="hour-line" id="hour-line" aria-live="off">
           <span class="when" data-h="when"></span>
           <span class="lvl" data-h="lvl"></span>
@@ -141,6 +134,6 @@
 {% endblock %}
 {% block scripts %}
 <script src="{{ asset('js/scene.js') }}" defer></script>
-<script src="{{ asset('js/strip.js') }}" defer></script>
+<script src="{{ asset('js/replay.js') }}" defer></script>
 <script src="{{ asset('js/app.js') }}" defer></script>
 {% endblock %}

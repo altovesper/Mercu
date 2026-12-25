@@ -73,9 +73,13 @@ Enam pelabuhan dan tiga jenis perahu untuk besok dalam satu tabel, peta lokasi, 
 
 ### Landing
 
-Adegan mercusuar memutar ulang 4 sampai 6 Agustus 2025 di Pelabuhanratu: pagi aman, sore berubah bahaya, dan kejadian 5 Agustus pukul 22.00 ditandai di pita waktu.
+Mercusuar dan pelabuhan di hero memakai prakiraan terbaru: langit bergeser dari siang ke malam, lampu menyala saat laut tidak aman, dan angka di sampingnya berasal dari prakiraan yang sama dengan aplikasi.
 
-![Landing](docs/showcase/web-landing.png)
+![Landing dengan adegan mercusuar](docs/showcase/landing-hero-live.png)
+
+### Metode dan peta
+
+Halaman `/metode` menjelaskan cara kerja Mercu dan hasil backtest 2025. Peta Laut Jawa menandai keenam pelabuhan beserta penurunan galat dan kejadian yang tercatat di tiap pelabuhan. Di `/app`, pita 72 jam memakai grafik yang sama dengan pemutaran ulang kejadian.
 
 ## Angka
 
@@ -89,7 +93,7 @@ Semua angka berasal dari data contoh proyek ini (6 pelabuhan, 2023 sampai 2025, 
 | Uji kecelakaan | 21 kejadian: 4 hari gelombang besar ditandai bahaya, 16 terjadi di bawah batas regional, ditulis apa adanya di [research/INCIDENTS.md](research/INCIDENTS.md) |
 | Latih ulang | 6 pelabuhan × 2 target × 3 kuantil dalam 52 detik (laptop, CPU) |
 | Halaman | `/app` dirender server dalam sekitar 8 ms, 61 KB HTML; aset statis total 447 KB termasuk huruf |
-| Uji | 64 uji pytest (termasuk uji properti hypothesis), ruff, mypy strict |
+| Uji | 70 uji pytest (termasuk uji properti hypothesis), ruff, mypy strict |
 
 ## Yang belum ada di demo
 

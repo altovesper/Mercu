@@ -34,6 +34,9 @@ def main(argv: list[str] | None = None) -> int:
     ic = sub.add_parser("incidents", help="what Mercu would have said on incident days")
     ic.add_argument("--csv", type=Path, default=Path("research/incidents_source.csv"))
     ic.add_argument("--data", type=Path, default=Path("data"))
+    geo = sub.add_parser("geo", help="rebuild the sea chart data for the landing page")
+    geo.add_argument("--date", type=date.fromisoformat, default=date(2025, 8, 4))
+    geo.add_argument("--data", type=Path, default=Path("data"))
     web = sub.add_parser("web", help="serve the web app")
     web.add_argument("--host", default="127.0.0.1")
     web.add_argument("--port", type=int, default=8780)
@@ -46,6 +49,13 @@ def main(argv: list[str] | None = None) -> int:
         from mercu.web.app import create_app
 
         uvicorn.run(create_app(args.data), host=args.host, port=args.port, log_level="info")
+        return 0
+
+    if args.command == "geo":
+        from mercu import geo as geo_data
+
+        static = Path(__file__).parent / "web" / "static"
+        geo_data.run(args.data, static, args.date)
         return 0
 
     if args.command in ("replay", "incidents"):
@@ -101,6 +111,19 @@ def main(argv: list[str] | None = None) -> int:
             snap = live.snapshot(raw, p, models[p.code], now, trained_at)
             (out / f"{p.code}.json").write_text(json.dumps(snap, ensure_ascii=False), "utf-8")
         print(f"prakiraan ditulis ke {out}")
+        # The sea chart on the landing page: same 72 hours, every grid cell.
+        # A failure here must not undo the port forecasts above.
+        from datetime import timedelta
+
+        from mercu import geo as geo_data
+
+        static = Path(__file__).parent / "web" / "static"
+        start_local = (now + timedelta(hours=7)).replace(tzinfo=None)
+        try:
+            geo_data.build_live(client, static, args.data, start_local)
+            print(f"medan gelombang ditulis ke {out / 'waves.json'}")
+        except Exception as exc:  # keep the forecast even if the map fails
+            print(f"medan gelombang gagal diperbarui: {exc}")
 
     if args.command == "backtest":
         import polars as pl

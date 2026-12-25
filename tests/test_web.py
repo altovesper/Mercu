@@ -108,10 +108,18 @@ def test_every_page_renders_in_indonesian(client: TestClient) -> None:
         assert r.status_code == 200, url
         for n in needles:
             assert n in r.text, (url, n)
-        # Every page names the project as a sample and credits the data.
-        assert "Proyek SCRIPTA Team" in r.text
+        # Every page credits the builder and the data source.
+        assert "Salah satu proyek SCRIPTA Team" in r.text
         assert "Open-Meteo" in r.text
-        assert "proyek contoh" in r.text
+        assert "karangan" not in r.text
+
+
+def test_landing_map_shows_backtest_accuracy_per_port(client: TestClient) -> None:
+    r = client.get("/")
+    if 'id="gis-map"' not in r.text:
+        pytest.skip("no live wave grid in this checkout")
+    assert "Galat 87% lebih kecil dari angka mentah" in r.text  # Pelabuhanratu
+    assert "2 dari 2 hari di atas batas ditandai bahaya" in r.text
 
 
 def test_unknown_page_is_a_designed_404(client: TestClient) -> None:
@@ -317,3 +325,38 @@ def test_scene_light_table_matches_python() -> None:
     pattern = re.compile(r"^(LFl|Fl|Oc|Iso|Q)(\(([\d+]+)\))?\s+\w+\s+([\d.]+)s")
     for notation in ch.LIGHTS.values():
         assert pattern.match(notation), notation
+
+
+def test_landing_hero_uses_the_newest_live_run(data_dir: Path) -> None:
+    from mercu.web.app import live_hero
+
+    hours = [(f"2026-12-23T{h:02d}:00:00", "aman") for h in range(3, 24)]
+    snap = snapshot("pelabuhanratu", "2026-12-22T20:00:00+00:00", hours, ["2026-12-23"])
+    (data_dir / "live" / "pelabuhanratu.json").write_text(json.dumps(snap), "utf-8")
+    store = d.Store(data_dir)
+    # Without the wave field the hero falls back to the replay.
+    assert live_hero(store, data_dir) is None
+    (data_dir / "live" / "waves.json").write_text("{}", "utf-8")
+    now = datetime.fromisoformat("2026-12-22T22:30:00+00:00")
+    hero = live_hero(store, data_dir, now)
+    assert hero is not None
+    assert hero["mode"] == "live" and hero["now_idx"] == 2
+    assert {p["code"] for p in hero["ports"]} >= {"pelabuhanratu", "karangsong"}
+    # A run older than its own 72 hours is not shown as live.
+    stale = datetime.fromisoformat("2026-12-30T00:00:00+00:00")
+    assert live_hero(store, data_dir, stale) is None
+    client = TestClient(create_app(data_dir))
+    assert client.get("/peta/gelombang.json").status_code == 200
+
+
+def test_method_page_states_only_summary_numbers(client: TestClient) -> None:
+    from mercu.web import method
+
+    m = method.summary(DATA)
+    assert len(m["incidents"]) == 21
+    assert m["above"] == m["above_flagged"] == 4
+    assert {p["code"] for p in m["ports"] if p["skill"] is None} == {"batang", "pasangkayu"}
+    html = client.get("/metode").text
+    assert "Diuji terhadap 21 kecelakaan" in html
+    assert "4 dari 4" in html
+    assert 'href="/metode"' in client.get("/").text

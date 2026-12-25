@@ -1,0 +1,23 @@
+    <div class="better">
+      <h3>Yang membuat prakiraan lebih tepat</h3>
+      <p class="better-lede">Ketepatan Mercu bergantung pada data yang masuk. Ini yang sudah dijalankan, dan langkah berikutnya, diurutkan dari yang paling besar dampaknya.</p>
+      <div class="better-cols">
+        <div>
+          <h4>Sudah berjalan</h4>
+          <ul class="limits">
+            <li><strong>Koreksi per titik pelabuhan.</strong> Angka global dikoreksi dengan selisihnya terhadap ERA5 selama tiga tahun, karena tiap teluk punya kebiasaan sendiri.</li>
+            <li><strong>Rentang, bukan satu angka.</strong> Model meramal p10, p50, dan p90, lalu peluangnya dikalibrasi agar "30%" memang terjadi sekitar tiga dari sepuluh kali.</li>
+            <li><strong>Arsip setiap prakiraan.</strong> Tiap putaran disimpan di <code>data/archive</code>, sehingga ketepatan jangka 1, 2, dan 3 hari bisa diukur dan dilatih ulang.</li>
+          </ul>
+        </div>
+        <div>
+          <h4>Langkah berikutnya</h4>
+          <ul class="limits">
+            <li><strong>Latih ulang per jangka waktu.</strong> Setelah arsip berisi satu musim penuh, koreksi dipisah untuk besok, lusa, dan tiga hari lagi, karena galatnya tumbuh dengan jarak.</li>
+            <li><strong>Laporan laut dari nelayan.</strong> Tombol "laut tadi lebih tinggi atau lebih rendah dari ramalan" di aplikasi memberi pengamatan lokal yang tidak dimiliki ERA5.</li>
+            <li><strong>Gabungan beberapa model.</strong> Membandingkan model gelombang lain memberi rentang yang lebih jujur saat model saling tidak setuju.</li>
+            <li><strong>Kalibrasi per musim.</strong> Muson barat dan timur dihitung terpisah, dan batas tiap jenis perahu disepakati bersama kelompok nelayan dan syahbandar setempat.</li>
+          </ul>
+        </div>
+      </div>
+    </div>

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 from datetime import date, datetime, timedelta
 from functools import cache
@@ -20,11 +21,11 @@ from mercu.ports import BOAT_CLASSES, PORTS, port, wave_limit
 from mercu.risk import DISCLAIMER, compass
 from mercu.web import chart as ch
 from mercu.web import data as d
+from mercu.web import method
 from mercu.web.trips import SAMPLE_ID, Trip, Trips, status
 
 HERE = Path(__file__).parent
 STATIC = HERE / "static"
-ASSET_V = "4"
 PAGE_SIZE = 5
 
 
@@ -44,7 +45,17 @@ def icon(name: str) -> Markup:
 
 
 def asset(path: str) -> str:
-    return f"/static/{path}?v={ASSET_V}"
+    f = STATIC / path
+    return f"/static/{path}?v={_digest(str(f), f.stat().st_mtime_ns if f.exists() else 0)}"
+
+
+@cache
+def _digest(path: str, mtime: int) -> str:
+    """Short content hash, so a changed file gets a new URL and old caches miss."""
+    try:
+        return hashlib.sha256(Path(path).read_bytes()).hexdigest()[:8]
+    except OSError:
+        return "0"
 
 
 def chart(code: str, w: int, h: int, **opts: Any) -> Markup:
@@ -73,6 +84,68 @@ def place(code: str) -> dict[str, str]:
         "lon": ch.coord(p.lon, "lon"),
         "light": ch.LIGHTS.get(code, ""),
     }
+
+
+# Label placement on the sea chart, in screen pixels from the port.
+MAP_LABELS = {
+    "pelabuhanratu": ("Pelabuhanratu", 12, -10),
+    "karangsong": ("Karangsong", -10, -10),
+    "batang": ("Batang", 10, -10),
+    "sadeng": ("Sadeng", 10, 18),
+    "prigi": ("Prigi", 10, 18),
+}
+
+
+def live_hero(store: d.Store, data_dir: Path, now: datetime | None = None) -> dict[str, Any] | None:
+    """The live forecast for the landing hero, or None to fall back to the replay.
+
+    `mercu forecast` rewrites data/live every 6 hours; the page shows whatever
+    run is newest, so the hero is never older than one run unless the job fails.
+    """
+    waves = data_dir / "live" / "waves.json"
+    snaps = {c: s for c, s in store.all_live().items() if c in MAP_LABELS}
+    first = snaps.get("pelabuhanratu")
+    if first is None or not waves.exists():
+        return None
+    issued = datetime.fromisoformat(first["issued_at"])
+    now = now or datetime.now(issued.tzinfo)
+    idx = int((now - issued).total_seconds() // 3600)
+    hours = first["boats"]["jukung"]["hours"]
+    if not 0 <= idx < len(hours):
+        return None
+    full = d.with_views(first)
+    return {
+        **compact(full, "jukung"),
+        "mode": "live",
+        "views": full.get("views"),
+        "now_idx": idx,
+        "issued_text": full.get("issued_text", ""),
+        "waves": f"/peta/gelombang.json?v={int(waves.stat().st_mtime)}",
+        "ports": [{"code": c, "name": s["name"]} for c, s in snaps.items()],
+        "boats": [{"code": b.code, "name": b.name} for b in BOAT_CLASSES],
+    }
+
+
+def map_ports() -> list[dict[str, Any]]:
+    return [
+        {
+            "code": p.code,
+            "short": MAP_LABELS[p.code][0],
+            "dx": MAP_LABELS[p.code][1],
+            "dy": MAP_LABELS[p.code][2],
+            "lat": p.lat,
+            "lon": p.lon,
+            "light": ch.LIGHTS.get(p.code, ""),
+        }
+        for p in PORTS
+        if p.code in MAP_LABELS
+    ]
+
+
+def gis_ports(data_dir: Path) -> list[dict[str, Any]]:
+    """Map ports joined with their backtest accuracy and incidents."""
+    acc = method.by_port(data_dir)
+    return [{**p, **acc[p["code"]]} for p in map_ports() if p["code"] in acc]
 
 
 def boat_name(code: str) -> str:
@@ -200,11 +273,34 @@ def create_app(data_dir: Path = Path("data")) -> FastAPI:
             "landing.html",
             {
                 "nav": "home",
-                "hero": compact(hero, "jukung") if hero else None,
+                "hero": live_hero(store, data_dir)
+                or (
+                    {
+                        **compact(hero, "jukung"),
+                        "mode": "replay",
+                        "now_idx": 0,
+                        "waves": asset("geo/waves-2025-08-04.json"),
+                    }
+                    if hero
+                    else None
+                ),
                 "crops": crops,
                 "proof": proof,
                 "reliability": store.reliability(),
+                "map_ports": map_ports(),
+                "gis": gis_ports(data_dir),
             },
+        )
+
+    @app.get("/peta/gelombang.json")
+    def live_waves() -> Response:
+        path = data_dir / "live" / "waves.json"
+        if not path.exists():
+            return JSONResponse(
+                {"error": "Medan gelombang terkini belum tersedia."}, status_code=404
+            )
+        return FileResponse(
+            path, media_type="application/json", headers={"Cache-Control": "no-cache"}
         )
 
     @app.get("/app", response_class=HTMLResponse)
@@ -438,6 +534,27 @@ def create_app(data_dir: Path = Path("data")) -> FastAPI:
             headers={"Cache-Control": "public, max-age=86400"},
         )
 
+    @app.get("/metode", response_class=HTMLResponse)
+    def method_page(request: Request) -> Response:
+        snap = store.live("pelabuhanratu")
+        run = None
+        if snap is not None:
+            issued = d.issued_local(snap)
+            run = {
+                "issued": snap.get("issued_text", ""),
+                "next": d.clock(issued + timedelta(hours=6)),
+            }
+        return page(
+            request,
+            "metode.html",
+            {
+                "nav": "metode",
+                "m": method.summary(data_dir),
+                "run": run,
+                "reliability": store.reliability(),
+            },
+        )
+
     @app.get("/panduan", response_class=HTMLResponse)
     def guide(request: Request) -> Response:
         return page(request, "panduan.html", {"nav": "panduan"})
@@ -455,6 +572,37 @@ def create_app(data_dir: Path = Path("data")) -> FastAPI:
             media_type="text/javascript",
             headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"},
         )
+
+    # ----------------------------------------------------------------- SEO
+
+    public_url = "https://mercu.scripta.web.id"
+
+    @app.get("/robots.txt")
+    def robots() -> Response:
+        # Family links under /pulang/<id> are private; keep them out of search.
+        body = (
+            "User-agent: *\nAllow: /\nDisallow: /pulang/\nDisallow: /api/\n\n"
+            f"Sitemap: {public_url}/sitemap.xml\n"
+        )
+        return Response(body, media_type="text/plain")
+
+    @app.get("/sitemap.xml")
+    def sitemap() -> Response:
+        pages = [
+            ("/", "1.0"),
+            ("/app", "0.8"),
+            ("/kelompok", "0.7"),
+            ("/metode", "0.7"),
+            ("/panduan", "0.7"),
+            ("/pulang", "0.5"),
+        ]
+        urls = "".join(
+            f"  <url><loc>{public_url}{path}</loc><changefreq>daily</changefreq>"
+            f"<priority>{prio}</priority></url>\n"
+            for path, prio in pages
+        )
+        body = f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n'
+        return Response(body, media_type="application/xml")
 
     @app.get("/favicon.ico")
     def favicon() -> Response:
