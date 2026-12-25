@@ -128,7 +128,7 @@ main { min-height: 55vh; }
 .band-chart .chart { height: 100%; }
 .band-inner { position: relative; z-index: 1; }
 .shore { position: absolute; left: 0; right: 0; bottom: -1px; height: 56px; z-index: 2; pointer-events: none; background: url("../edge/shore.svg") repeat-x left bottom / 560px 56px; }
-.band-scene { position: absolute; top: 0; right: 0; bottom: 0; width: 68%; z-index: 0; -webkit-mask-image: linear-gradient(90deg, transparent 0, rgba(0, 0, 0, 0.22) 24%, rgba(0, 0, 0, 0.72) 44%, #000 58%); mask-image: linear-gradient(90deg, transparent 0, rgba(0, 0, 0, 0.22) 24%, rgba(0, 0, 0, 0.72) 44%, #000 58%); }
+.band-scene { position: absolute; top: 0; right: 0; bottom: 0; width: 54%; z-index: 0; clip-path: url(#harbour-clip); }
 .band-scene canvas { width: 100%; height: 100%; }
 .band .where { font-size: 0.9375rem; color: var(--on-dark-3); }
 .band .coords { font-size: 0.8125rem; margin-left: 6px; white-space: nowrap; }
@@ -269,7 +269,8 @@ div.scene-now { display: flex; align-items: center; gap: 12px; }
 @media (max-width: 1100px) {
   .band-app { display: flex; flex-direction: column; min-height: 0; padding: 36px 0 0; }
   .band-app .band-inner { order: 1; }
-  .band-app .band-scene { order: 2; position: relative; width: 100%; aspect-ratio: 2.8 / 1; margin-top: -8px; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 32%); mask-image: linear-gradient(180deg, transparent 0, #000 32%); }
+  .band-app .band-scene { order: 2; position: relative; width: 100%; aspect-ratio: 2.8 / 1; margin-top: 20px; clip-path: url(#harbour-clip-top); }
+  .band-app .harbour-edge { display: none; }
   .band-app .band-copy { max-width: 40rem; }
   .app-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-top: 20px; }
   .app-side, .app-main { display: contents; }
@@ -280,7 +281,7 @@ div.scene-now { display: flex; align-items: center; gap: 12px; }
 }
 @media (max-width: 640px) {
   .band-app { padding-top: 26px; }
-  .band-app .band-scene { aspect-ratio: 16 / 11; margin-top: -24px; }
+  .band-app .band-scene { aspect-ratio: 16 / 11; margin-top: 16px; }
   .band .hello { font-size: 1.125rem; }
   .decision-body { margin-top: 20px; padding-left: 16px; }
   .decision-body .btn-row .btn { flex: 1 1 auto; }
@@ -539,82 +540,69 @@ main:has(.band-lost) + .site-foot .swell, .band-lost .shore { display: none; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 
-/* ------------------------------------------------------------- the sea chart hero
-   The hero is a chart of the real sea for the next 72 hours, painted in solid
-   bands, set beside the copy rather than under it. The band ends in the same
-   shore edge as every other page. */
-.band-map { --foot: 150px; display: flex; flex-direction: column; min-height: clamp(720px, calc(100svh - 65px), 1060px); padding: 0 0 64px; }
-.map-stage { position: absolute; top: 0; right: 0; bottom: var(--foot); left: 44%; z-index: 0; background: #173E66; border-left: 1px solid #2A4A70; border-bottom: 1px solid #2A4A70; }
-.map-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 400ms ease; }
-.map-stage canvas.on { opacity: 1; }
-.hero-grid { position: static; flex: 1; width: 100%; display: grid; grid-template-columns: minmax(0, calc(44vw - max(0px, (100vw - var(--wrap)) / 2) - var(--gutter) - 48px)) minmax(0, 1fr) minmax(17rem, 20rem); gap: 32px; align-items: center; padding: 48px var(--gutter) 28px; }
-.band-map .band-copy { grid-column: 1; position: relative; z-index: 1; }
-.band-map h1 { font-size: clamp(2.5rem, 1rem + 2.7vw, 4.25rem); line-height: 1.02; letter-spacing: -0.03em; max-width: 13ch; text-wrap: balance; }
-.band-map .lede { font-size: clamp(1.0625rem, 0.95rem + 0.3vw, 1.25rem); max-width: 46ch; margin-top: 22px; }
-.band-map .btn-row { margin-top: 28px; }
+/* ------------------------------------------------------------- the harbour hero
+   Copy and the live readout on the navy band; the harbour drawn from the
+   forecast on the right, its open-sea side cut as a swell with a foam line.
+   Every fill is solid. */
+.band-harbour { min-height: clamp(760px, calc(100svh - 65px), 1000px); display: flex; }
+.band-harbour .hero-grid { position: static; flex: 1; width: 100%; display: grid; align-content: center;
+  grid-template-columns: minmax(0, calc(46vw - max(0px, (100vw - var(--wrap)) / 2) - var(--gutter) - 40px)) 1fr;
+  gap: 28px 40px; padding-top: 56px; padding-bottom: 96px; }
+.band-harbour .band-copy, .hero-now { grid-column: 1; position: relative; z-index: 1; }
+.band-harbour h1 { font-size: clamp(2.5rem, 1rem + 2.6vw, 4.25rem); line-height: 1.02; letter-spacing: -0.03em; max-width: 13ch; text-wrap: balance; }
+.band-harbour .lede { font-size: clamp(1.0625rem, 0.95rem + 0.3vw, 1.25rem); max-width: 46ch; margin-top: 20px; }
+.band-harbour .btn-row { margin-top: 26px; }
+.harbour { position: absolute; top: 0; right: 0; bottom: 0; left: 46%; z-index: 0; clip-path: url(#harbour-clip); background: #12345C; }
+.harbour canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.harbour-edge { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.harbour-edge path { fill: none; stroke: #E4EEEC; stroke-width: 3; }
 
-/* The readout is a bar along the bottom of the map, over the open ocean
-   south of Java, so the coast and every port stay visible. */
-.readout { position: absolute; z-index: 2; left: calc(44% + 24px); right: max(24px, calc((100vw - var(--wrap)) / 2 + var(--gutter))); bottom: calc(var(--foot) + 24px);
-  display: grid; grid-template-columns: minmax(14rem, 16rem) minmax(11rem, 1fr) minmax(15rem, 1.1fr); gap: 4px 28px; align-items: start;
-  padding: 16px 20px 14px; background: var(--deep); border: 1px solid #2A4A70; border-top: 3px solid var(--beam); color: var(--on-dark-2); font-variant-numeric: tabular-nums; }
-.ro-col { min-width: 0; }
-.ro-issued { grid-column: 1 / -1; }
-.ro-place { font: 600 0.9375rem/1.3 var(--body); color: var(--beam-pale); letter-spacing: 0; }
-.ro-pick { display: grid; gap: 8px; }
-.ro-pick label { display: grid; gap: 3px; font-size: 0.8125rem; color: var(--on-dark-3); }
-.ro-pick select { width: 100%; min-height: 36px; padding: 4px 8px; border: 1px solid #3A5A80; border-radius: var(--r); background: var(--navy-2); color: #fff; font: 600 0.875rem/1.2 var(--body); }
+/* The readout: a solid panel in the copy column, one sentence per hour. */
+.hero-now { max-width: 36rem; padding: 18px 20px 14px; background: var(--deep); border-top: 3px solid var(--beam); border-radius: 0 0 var(--r) var(--r); color: var(--on-dark-2); font-variant-numeric: tabular-nums; }
+.ro-pick { display: grid; grid-template-columns: 1.3fr 1fr; gap: 10px; margin-bottom: 14px; }
+.ro-pick label { display: grid; gap: 3px; font-size: 0.8125rem; color: var(--on-dark-3); min-width: 0; }
+.ro-pick select { width: 100%; min-height: 38px; padding: 4px 8px; border: 1px solid #3A5A80; border-radius: var(--r); background: var(--navy-2); color: #fff; font: 600 0.9375rem/1.2 var(--body); }
 .ro-pick select option { background: #FFFFFF; color: var(--ink); }
-.ro-day { font-size: 0.875rem; color: var(--on-dark-3); }
-.ro-time { display: flex; align-items: baseline; gap: 6px; color: var(--on-dark-3); font-size: 0.875rem; }
-.ro-clock { font: 600 clamp(2.25rem, 1.6rem + 1.2vw, 2.875rem)/1 var(--display); color: #fff; letter-spacing: -0.02em; }
-.ro-now { color: var(--beam-pale); font-weight: 600; }
-.ro-level { margin-top: 8px; font: 600 1.375rem/1.1 var(--display); }
-.ro-say { margin-top: 4px; font-size: 0.9375rem; color: #fff; }
+.ro-place { font-weight: 600; color: var(--beam-pale); margin-bottom: 10px; }
+.ro-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.ro-when { font: 600 1.125rem/1.3 var(--display); color: #fff; }
+.ro-now { color: var(--beam-pale); }
+.ro-level { font: 600 1.75rem/1 var(--display); letter-spacing: -0.01em; }
+.ro-facts { margin-top: 8px; font-size: 0.9375rem; }
+.ro-facts b { color: #fff; font-weight: 600; white-space: nowrap; }
+.ro-say { margin-top: 6px; font-size: 0.9375rem; color: #fff; }
 .ro-say:empty { display: none; }
-.ro-facts { margin: 0; display: grid; gap: 6px; }
-.ro-facts div { display: flex; justify-content: space-between; gap: 12px; font-size: 0.875rem; border-bottom: 1px solid #23406A; padding-bottom: 6px; }
-.ro-facts dt { color: var(--on-dark-3); }
-.ro-facts dd { margin: 0; color: #fff; font-weight: 600; white-space: nowrap; }
-.ro-issued { margin-top: 6px; font-size: 0.8125rem; color: var(--on-dark-3); }
+.ro-issued { margin-top: 4px; font-size: 0.8125rem; color: var(--on-dark-3); }
 
-.hero-time { position: relative; z-index: 1; width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.hero-time { margin-top: 14px; display: flex; align-items: center; gap: 14px; padding-top: 22px; border-top: 1px solid #23406A; }
 .hero-time .btn-round { width: 44px; min-height: 44px; flex: none; background: var(--navy); }
-.ribbon { position: relative; flex: 1; height: 46px; cursor: pointer; touch-action: none; outline-offset: 4px; }
-.ribbon-cells { display: flex; gap: 1px; height: 14px; margin-top: 8px; }
+.ribbon { position: relative; flex: 1; height: 42px; cursor: pointer; touch-action: none; outline-offset: 4px; }
+.ribbon-cells { display: flex; gap: 1px; height: 14px; margin-top: 4px; }
 .ribbon-cells i { flex: 1; min-width: 0; }
 .rb-aman { background: var(--aman); }
 .rb-waspada { background: var(--waspada); }
 .rb-bahaya { background: var(--bahaya); }
 .ribbon-days { position: relative; height: 18px; font-size: 0.75rem; color: var(--on-dark-3); }
 .ribbon-days span { position: absolute; top: 4px; padding-left: 5px; border-left: 1px solid #8C9BAA; white-space: nowrap; }
-.ribbon-head { position: absolute; top: 2px; height: 26px; width: 4px; margin-left: -2px; background: var(--beam); outline: 2px solid var(--navy); pointer-events: none; transition: left 120ms linear; }
-.ribbon-mark { position: absolute; top: -18px; transform: translateX(-50%); font-size: 0.75rem; font-weight: 600; color: #fff; white-space: nowrap; pointer-events: none; }
-.ribbon-mark::after { content: ""; position: absolute; left: 50%; top: 16px; width: 1px; height: 10px; background: #fff; }
+.ribbon-days span.end { transform: translateX(-100%); border-left: 0; border-right: 1px solid #8C9BAA; padding: 0 5px 0 0; }
+.ribbon-head { position: absolute; top: -2px; height: 26px; width: 4px; margin-left: -2px; background: var(--beam); outline: 2px solid var(--deep); pointer-events: none; transition: left 120ms linear; }
+.ribbon-mark { position: absolute; top: -21px; transform: translateX(-50%); font-size: 0.75rem; font-weight: 600; color: #fff; white-space: nowrap; pointer-events: none; }
+.ribbon-mark::after { content: ""; position: absolute; left: 50%; top: 16px; width: 1px; height: 8px; background: #fff; }
 .mark-inc { color: var(--bahaya-sky); }
 .mark-inc::after { background: var(--bahaya-sky); }
-.map-key { flex-basis: 100%; padding-left: 60px; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.8125rem; color: var(--on-dark-2); }
-.map-key span { display: inline-flex; align-items: center; gap: 7px; }
-.map-key i { width: 18px; height: 12px; border: 1px solid #0B2545; }
-.map-key::before { content: "Laut di peta:"; color: var(--on-dark-3); }
-.map-credit { position: relative; z-index: 1; width: 100%; margin-top: 6px; padding: 0 var(--gutter) 0 calc(var(--gutter) + 60px); font-size: 0.75rem; color: var(--on-dark-3); }
-.band-map .shore { z-index: 1; }
+.band-harbour .shore { z-index: 2; }
 
 @media (max-width: 1180px) {
-  .band-map { min-height: 0; }
-  .map-stage { position: relative; inset: auto; height: clamp(320px, 54vw, 560px); border: 0; }
-  .hero-grid { grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem); padding-top: 32px; padding-bottom: 8px; align-items: start; }
-  .readout { position: static; grid-column: 2; grid-template-columns: 1fr; gap: 12px; align-self: start; }
-  .band-map .hero-time { order: -1; margin-top: 14px; }
-  .map-stage { order: -2; }
-  .map-credit { padding-left: var(--gutter); order: 5; }
+  .band-harbour { min-height: 0; }
+  .band-harbour .hero-grid { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding-top: 40px; padding-bottom: 72px; }
+  .harbour { position: relative; inset: auto; order: 2; height: clamp(300px, 56vw, 560px); margin: 28px calc(-1 * var(--gutter)) 0; clip-path: url(#harbour-clip-top); }
+  .harbour-edge { display: none; }
+  .hero-now { order: 3; max-width: none; margin-top: -1px; border-radius: 0 0 var(--r) var(--r); }
 }
-@media (max-width: 760px) {
-  .hero-grid { grid-template-columns: 1fr; gap: 22px; }
-  .band-map .band-copy, .readout { grid-column: 1; }
-  .readout { grid-template-columns: 1fr; }
-  .band-map h1 { font-size: clamp(2.3rem, 9.6vw, 3.25rem); }
-  .map-key { padding-left: 0; }
+@media (max-width: 640px) {
+  .band-harbour h1 { font-size: clamp(2.3rem, 9.6vw, 3.25rem); }
+  .ro-pick { grid-template-columns: 1fr; }
+  .hero-now { padding: 16px 16px 12px; }
 }
 
 /* ------------------------------------------------------------- replay chart
@@ -749,3 +737,26 @@ main:has(.band-lost) + .site-foot .swell, .band-lost .shore { display: none; }
 @media (max-width: 640px) { .m-flow, .m-grid { grid-template-columns: 1fr; } .m-flow li:nth-child(even) { padding-left: 0; border-left: 0; } .m-flow li { border-bottom: 1px solid var(--rule); } }
 .m-table th, .m-table td, .m-table .num { font-family: var(--body); }
 .m-table .rare { white-space: normal; display: inline-block; max-width: 14ch; text-align: right; } .m-skill { margin-top: 0; } @media (max-width: 640px) { .m-table th, .m-table td { padding: 8px 10px; } }
+.clip-defs { position: absolute; width: 0; height: 0; }
+
+/* ------------------------------------------------------------- swell bands
+   Sections that carry the product sit on a deeper sea tone, edged with a
+   swell top and bottom and textured with repeating swell lines. */
+.section.section-swell { margin-top: 96px; padding: 72px 0 88px; background: #D3E5E1 url("../edge/swells.svg") repeat 0 0 / 360px 72px; }
+.section-swell::before, .section-swell::after { content: ""; position: absolute; left: 0; right: 0; height: 48px; pointer-events: none; background-repeat: repeat-x; background-size: 560px 48px; }
+.section-swell::before { top: -47px; background-image: url("../edge/band-top.svg"); background-position: left bottom; }
+.section-swell::after { bottom: -47px; background-image: url("../edge/band-bottom.svg"); background-position: left top; z-index: 1; }
+.section-swell + .section { padding-top: 136px; }
+.section-swell .feature { border-top-color: #B5CFC9; }
+.section-swell .sec-head h2 { max-width: 26ch; }
+@media (max-width: 860px) { .section.section-swell { margin-top: 72px; padding: 56px 0 72px; } .section-swell + .section { padding-top: 104px; } }
+.section-swell .surfaces { gap: 16px; border: 0; }
+.section-swell .surface { background: var(--card); border: 1px solid var(--card-line); border-radius: var(--rc); padding: 18px 20px; }
+.section-swell .surface + .surface { border-left: 1px solid var(--card-line); }
+.section-swell .surfaces-title { border-bottom: 0; }
+.section-swell .surface { padding: 18px 20px; }
+.section-swell .surface + .surface { padding-left: 20px; }
+@media (max-width: 860px) { .section-swell .surfaces { grid-template-columns: 1fr; } }
+.ribbon-days .d-long, .ribbon-days .d-short { position: static; border: 0; padding: 0; }
+.ribbon-days .d-short { display: none; }
+@media (max-width: 640px) { .ribbon-days .d-long { display: none; } .ribbon-days .d-short { display: inline; } }

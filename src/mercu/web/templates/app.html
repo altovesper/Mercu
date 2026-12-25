@@ -20,6 +20,7 @@
     <div class="band-chart" id="band-chart" data-port="{{ pc }}" aria-hidden="true">{{ chart(pc, 1440, 640, land=0.1, night=True) }}</div>
     <div class="band-scene scene" id="app-scene" data-light="{{ pl.light }}" {% if not snapshot %}hidden{% endif %}>
       <canvas aria-hidden="true"></canvas>
+      <svg class="harbour-edge" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M7 0C2 18 9 30 5 46S1 74 6 86 3 97 4 100" vector-effect="non-scaling-stroke"/></svg>
     </div>
     <div class="wrap band-inner">
       <div class="band-copy">

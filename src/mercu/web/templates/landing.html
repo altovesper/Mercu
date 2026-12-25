@@ -2,14 +2,11 @@
 {% block title %}Mercu: jendela aman melaut per perahu{% endblock %}
 {% block main %}
 
-{# 1. Yang kami tawarkan: the sea chart is the hero #}
+{# 1. Yang kami tawarkan: the harbour at the hour shown, drawn from the forecast #}
 {% if hero %}{% set live = hero.mode == 'live' %}{% set h0 = hero.boat.hours[hero.now_idx] %}{% endif %}
-<section class="band band-hero band-map" aria-labelledby="hero-title">
-  {% if hero %}
-  <div class="map-stage">
-    <canvas id="hero-map" data-base="{{ asset('geo/base.json') }}" data-waves="{{ hero.waves }}" role="img" aria-label="Peta laut selatan Jawa per jam. Laut berwarna merah lebih tinggi dari batas perahu yang dipilih; biru di bawahnya."></canvas>
-  </div>
-  {% endif %}
+{% set pl = place(hero.port if hero else 'pelabuhanratu') %}
+<section class="band band-hero band-harbour" aria-labelledby="hero-title">
+  <div class="band-chart" aria-hidden="true">{{ chart('pelabuhanratu', 1440, 860, land=0.1, night=True) }}</div>
   <div class="wrap hero-grid">
     <div class="band-copy">
       <h1 id="hero-title">Jam aman melaut, untuk perahu Bapak/Ibu.</h1>
@@ -20,8 +17,11 @@
       </div>
     </div>
     {% if hero %}
-    <aside class="readout" id="hero-readout" aria-label="{{ 'Prakiraan terkini' if live else 'Putar ulang 4 sampai 6 Agustus 2025' }}">
-      <div class="ro-col">
+    <div class="harbour" id="hero-scene" data-light="{{ pl.light }}">
+      <canvas role="img" aria-label="Gambar pelabuhan pada jam yang dipilih: tinggi ombak, angin, langit, dan warna lampu suar mengikuti prakiraan."></canvas>
+      <svg class="harbour-edge" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M7 0C2 18 9 30 5 46S1 74 6 86 3 97 4 100" vector-effect="non-scaling-stroke"/></svg>
+    </div>
+    <div class="hero-now" id="hero-readout" aria-label="{{ 'Prakiraan terkini' if live else 'Putar ulang 4 sampai 6 Agustus 2025' }}">
       {% if live %}
       <div class="ro-pick">
         <label><span>Pelabuhan</span>
@@ -30,44 +30,27 @@
           <select id="ro-boat">{% for b in hero.boats %}<option value="{{ b.code }}"{% if b.code == hero.boat.code %} selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></label>
       </div>
       {% else %}
-      <h2 class="ro-place">Luar Teluk Pelabuhanratu</h2>
+      <p class="ro-place">Luar Teluk Pelabuhanratu, perahu jukung</p>
       {% endif %}
-      </div>
-      <div class="ro-col">
-      <p class="ro-day"><span data-r="day">{{ day_compact(parse_local(h0.at)) }}</span><span class="ro-now" data-r="now">{{ ', sekarang' if live else '' }}</span></p>
-      <p class="ro-time"><span class="ro-clock" data-r="clock">{{ h0.at[11:16] | replace(':', '.') }}</span> <span class="ro-tz">WIB</span></p>
-      <p class="ro-level lv-{{ h0.level }}" data-r="level">{{ level_word[h0.level] }}</p>
+      <p class="ro-head"><span class="ro-when"><span data-r="day">{{ day_compact(parse_local(h0.at)) }}</span>, <span data-r="clock">{{ h0.at[11:16] | replace(':', '.') }}</span> WIB<span class="ro-now" data-r="now">{{ ', sekarang' if live else '' }}</span></span>
+        <span class="ro-level lv-{{ h0.level }}" data-r="level">{{ level_word[h0.level] }}</span></p>
+      <p class="ro-facts">Gelombang <b data-r="hs">{{ hs_range(h0.hs_p50, h0.hs_p90) }} m</b>, batas perahu <b data-r="lim">{{ num(hero.boat.wave_limit_m, 1) }} m</b>{% if live %}, angin <b data-r="wind">{{ num(h0.wind_p50, 0) }} knot</b>{% else %}, yang terjadi <b data-r="obs">{{ num(h0.observed_hs) }} m</b>{% endif %}, peluang melewati batas <b data-r="p">{{ (h0.p_danger * 100) | round | int }}%</b>.</p>
       <p class="ro-say" data-r="say">{% if live %}{{ hero.views[hero.boat.code].days[0].note }}{% endif %}</p>
+      <div class="hero-time">
+        <button class="btn btn-ghost btn-round" type="button" id="hero-play" aria-label="Putar 72 jam">{{ icon('play') }}</button>
+        <div class="ribbon" id="hero-ribbon" role="slider" tabindex="0" aria-label="Jam yang ditampilkan di gambar" aria-valuemin="0" aria-valuemax="{{ hero.boat.hours | length - 1 }}" aria-valuenow="{{ hero.now_idx }}">
+          <div class="ribbon-cells">{% for h in hero.boat.hours %}<i class="rb-{{ h.level }}"></i>{% endfor %}</div>
+          <div class="ribbon-days" aria-hidden="true">{% for h in hero.boat.hours if h.at[11:13] == '00' %}{% set pos = ((hero.boat.hours | map(attribute='at') | list).index(h.at) / hero.boat.hours | length * 100) | round(3) %}<span{% if pos > 80 %} class="end"{% endif %} style="left: {{ pos }}%"><span class="d-long">{{ day_compact(parse_local(h.at)) }}</span><span class="d-short">{{ day_compact(parse_local(h.at)).split(' ')[0] }}</span></span>{% endfor %}</div>
+          {% if live %}<span class="ribbon-mark" style="left: {{ (hero.now_idx + 0.5) / hero.boat.hours | length * 100 }}%">Sekarang</span>
+          {% elif hero.incident and hero.incident.at %}<span class="ribbon-mark mark-inc" style="left: {{ ((hero.boat.hours | map(attribute='at') | list).index(hero.incident.at) + 0.5) / hero.boat.hours | length * 100 }}%">Kejadian</span>{% endif %}
+          <span class="ribbon-head" aria-hidden="true"></span>
+        </div>
       </div>
-      <dl class="ro-facts ro-col">
-        <div><dt>Gelombang</dt><dd data-r="hs">{{ hs_range(h0.hs_p50, h0.hs_p90) }} m</dd></div>
-        <div><dt>Batas perahu ini</dt><dd data-r="lim">{{ num(hero.boat.wave_limit_m, 1) }} m</dd></div>
-        {% if live %}
-        <div><dt>Angin</dt><dd data-r="wind">{{ num(h0.wind_p50, 0) }} knot</dd></div>
-        {% else %}
-        <div><dt>Yang terjadi, ERA5</dt><dd data-r="obs">{{ num(h0.observed_hs) }} m</dd></div>
-        {% endif %}
-        <div><dt>Peluang melewati batas</dt><dd data-r="p">{{ (h0.p_danger * 100) | round | int }}%</dd></div>
-      </dl>
-      <p class="ro-issued">{% if live %}Dibuat {{ hero.issued_text }}. Diperbarui otomatis tiap 6 jam.{% else %}Putar ulang dengan model yang hanya melihat data sebelum 4 Agustus 2025.{% endif %}</p>
-    </aside>
+      <p class="ro-issued">{% if live %}Dibuat {{ hero.issued_text }}, diperbarui sendiri tiap 6 jam.{% else %}Model hanya melihat data sebelum 4 Agustus 2025.{% endif %}</p>
+    </div>
     {% endif %}
   </div>
-  {% if hero %}
-  <div class="wrap hero-time">
-    <button class="btn btn-ghost btn-round" type="button" id="hero-play" aria-label="Putar 72 jam">{{ icon('play') }}</button>
-    <div class="ribbon" id="hero-ribbon" role="slider" tabindex="0" aria-label="Jam yang ditampilkan di peta" aria-valuemin="0" aria-valuemax="{{ hero.boat.hours | length - 1 }}" aria-valuenow="{{ hero.now_idx }}">
-      <div class="ribbon-cells">{% for h in hero.boat.hours %}<i class="rb-{{ h.level }}"></i>{% endfor %}</div>
-      <div class="ribbon-days" aria-hidden="true">{% for h in hero.boat.hours if h.at[11:13] == '00' %}<span style="left: {{ ((hero.boat.hours | map(attribute='at') | list).index(h.at) / hero.boat.hours | length * 100) | round(3) }}%">{{ day_compact(parse_local(h.at)) }}</span>{% endfor %}</div>
-      {% if live %}<span class="ribbon-mark" style="left: {{ (hero.now_idx + 0.5) / hero.boat.hours | length * 100 }}%">Sekarang</span>
-      {% elif hero.incident and hero.incident.at %}<span class="ribbon-mark mark-inc" style="left: {{ ((hero.boat.hours | map(attribute='at') | list).index(hero.incident.at) + 0.5) / hero.boat.hours | length * 100 }}%">Kejadian</span>{% endif %}
-      <span class="ribbon-head" aria-hidden="true"></span>
-    </div>
-    <div class="map-key" id="map-key" aria-label="Warna laut di peta"></div>
-  </div>
-  <p class="wrap map-credit">Garis pantai dari Natural Earth. Gelombang per jam dari Open-Meteo (CC BY 4.0), tingkat dan peluang dari model Mercu. Bukan untuk navigasi.</p>
-  <script type="application/json" id="map-ports">{{ map_ports | tojson }}</script>
-  {% endif %}
+  {% if hero %}<script type="application/json" id="map-ports">{{ map_ports | tojson }}</script>{% endif %}
   <div class="shore" aria-hidden="true"></div>
 </section>
 
@@ -96,7 +79,7 @@
 {% endif %}
 
 {# 2. Yang bisa dilakukan #}
-<section class="section" aria-labelledby="fitur-title">
+<section class="section section-swell" aria-labelledby="fitur-title">
   <div class="wrap">
     <div class="sec-head">
       <p class="sec-mark">{{ beam() }}Yang bisa dilakukan</p>
@@ -225,7 +208,7 @@
 </section>
 
 {# 4. Cara kerjanya #}
-<section class="section" id="cara-kerja" aria-labelledby="cara-title">
+<section class="section section-swell" id="cara-kerja" aria-labelledby="cara-title">
   <div class="wrap">
     <div class="sec-head">
       <p class="sec-mark">{{ beam() }}Cara kerjanya</p>
@@ -303,7 +286,7 @@
 </section>
 {% endblock %}
 {% block scripts %}
-<script src="{{ asset('js/seamap.js') }}" defer></script>
+<script src="{{ asset('js/scene.js') }}" defer></script>
 <script src="{{ asset('js/replay.js') }}" defer></script>
 <script src="{{ asset('js/landing.js') }}" defer></script>
 {% endblock %}

@@ -21,16 +21,17 @@
   }
 
   // ---------------------------------------------------------------- hero
-  // The map, the readout, the ribbon and the 72-hour chart all show the same
-  // hour; any of them can move it. In live mode the port and boat can change.
+  // The harbour scene, the readout, the ribbon and the 72-hour chart all show
+  // the same hour; any of them can move it. In live mode port and boat change.
   var hero = readJSON("hero-data");
-  var canvas = document.getElementById("hero-map");
-  if (hero && canvas) {
+  var host = document.getElementById("hero-scene");
+  if (hero && host) {
     var live = hero.mode === "live";
     var tz = M.tz(hero.timezone);
-    var cur = { snap: null, boat: hero.boat.code, hours: hero.boat.hours, limit: hero.boat.wave_limit_m, name: hero.boat.name, views: hero.views };
+    var cur = { boat: hero.boat.code, hours: hero.boat.hours, limit: hero.boat.wave_limit_m, name: hero.boat.name, views: hero.views };
     var mapPorts = readJSON("map-ports") || [];
     var portOf = function (code) { return mapPorts.filter(function (p) { return p.code === code; })[0] || null; };
+    var scene = new window.MercuScene(host.querySelector("canvas"), { light: host.getAttribute("data-light"), mirror: true });
     var ro = document.getElementById("hero-readout");
     var R = {};
     ro.querySelectorAll("[data-r]").forEach(function (n) { R[n.getAttribute("data-r")] = n; });
@@ -41,63 +42,14 @@
     var head = ribbon.querySelector(".ribbon-head");
     var mark = ribbon.querySelector(".ribbon-mark");
     var playBtn = document.getElementById("hero-play");
-    var key = document.getElementById("map-key");
     var incAt = live ? -1 : indexOf(cur.hours, hero.incident && hero.incident.at);
-    var incSpot = { lon: 106.93, lat: -7.53 };   // off Tegalbuleud, from the news report
-    var i = hero.now_idx || 0, timer = null, offset = 0;
+    var i = hero.now_idx || 0, timer = null;
 
     // Live: the hour that is "now" moves on while the page is open.
     function nowIndex() {
       if (!live) return -1;
       return Math.max(0, Math.min(cur.hours.length - 1, Math.floor((Date.now() - Date.parse(hero.issued_at)) / 3600000)));
     }
-
-    // Desktop: Java from Ujung Kulon to Prigi across the map, coast high up,
-    // the open ocean below for the readout bar. Phones: west Java only.
-    function view(W, H) {
-      var west = W >= 700 ? 105.0 : 105.6, span = W >= 700 ? 8.5 : 5.4, k = W / span;
-      if (H / k > 6.9) { k = H / 6.9; span = W / k; }
-      return { lon: [west, west + span], top: W >= 700 ? -4.6 : -5.3 };
-    }
-    function drawIncident(ctx, m) {
-      if (incAt < 0) return;
-      var x = m.x(incSpot.lon), y = m.y(incSpot.lat), near = Math.abs(m.hour - offset - incAt);
-      if (near > 6) return;
-      ctx.save();
-      ctx.fillStyle = "#FFFFFF"; ctx.strokeStyle = "#0B2545"; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = "#B71C1C";
-      ctx.beginPath(); ctx.moveTo(x - 3, y - 3); ctx.lineTo(x + 3, y + 3); ctx.moveTo(x + 3, y - 3); ctx.lineTo(x - 3, y + 3); ctx.stroke();
-      ctx.font = "600 13px 'Hanken Grotesk', system-ui, sans-serif";
-      var t = "Dua perahu terbalik, sekitar 22.00", tw = ctx.measureText(t).width;
-      ctx.fillStyle = "#0B2545"; ctx.fillRect(x + 12, y - 11, tw + 14, 22);
-      ctx.fillStyle = "#FFFFFF"; ctx.fillText(t, x + 19, y + 4);
-      ctx.restore();
-    }
-
-    var map = window.MercuSeaMap(canvas, {
-      base: canvas.getAttribute("data-base"), waves: canvas.getAttribute("data-waves"),
-      limit: cur.limit, ports: mapPorts, focus: portOf(hero.port), view: view,
-      onFrame: drawIncident,
-      onReady: function (m) {
-        // The wave field and the forecast may start at different hours.
-        if (m.w && m.w.start) offset = Math.round((Date.parse(cur.hours[0].at) - Date.parse(m.w.start)) / 3600000);
-        canvas.classList.add("on"); m.set(i + offset);
-      }
-    });
-
-    function paintKey() {
-      var L = cur.limit, b = map.bands(L);
-      key.innerHTML = "";
-      b.forEach(function (x) {
-        var s = document.createElement("span");
-        s.innerHTML = "<i></i>";
-        s.firstChild.style.background = x.colour;
-        s.appendChild(document.createTextNode(x.label));
-        key.appendChild(s);
-      });
-    }
-
     function dayNote(h) {
       if (!cur.views || !cur.views[cur.boat]) return "";
       var date = M.dayShort(h.at);
@@ -109,14 +61,14 @@
       var h = cur.hours[idx];
       if (!h) return;
       i = idx;
-      if (from !== "play") map.set(idx + offset);
+      scene.set(h, cur.limit);
       R.day.textContent = M.dayCompact(h.at);
       R.clock.textContent = M.clock(h.at);
       R.now.textContent = live && idx === nowIndex() ? ", sekarang" : "";
       R.level.textContent = M.word[h.level];
       R.level.className = "ro-level lv-" + h.level;
       R.hs.textContent = M.range(h.hs_p50, h.hs_p90) + " m";
-      if (R.lim) R.lim.textContent = M.num(cur.limit, 1) + " m";
+      R.lim.textContent = M.num(cur.limit, 1) + " m";
       if (R.wind) R.wind.textContent = M.num(h.wind_p50, 0) + " knot";
       if (R.obs) R.obs.textContent = h.observed_hs == null ? "–" : M.num(h.observed_hs, 1) + " m";
       R.p.textContent = M.pct(h.p_danger);
@@ -153,11 +105,10 @@
         .then(function (s) { cache[port] = s; return s; });
     }
     function apply(snap, boat) {
-      var b = snap.boats[boat];
-      cur = { snap: snap, boat: boat, hours: b.hours, limit: b.wave_limit_m, name: b.name, views: snap.views };
-      map.focus = portOf(snap.port);
-      map.setLimit(cur.limit);
-      paintKey(); paintRibbon();
+      var b = snap.boats[boat], pt = portOf(snap.port);
+      cur = { boat: boat, hours: b.hours, limit: b.wave_limit_m, name: b.name, views: snap.views };
+      if (pt && pt.light) scene.setLight(pt.light);
+      paintRibbon();
       if (C.port) C.port.textContent = snap.name;
       if (C.boat) C.boat.textContent = b.name.charAt(0).toLowerCase() + b.name.slice(1);
       if (C.app) C.app.setAttribute("href", "/app?pelabuhan=" + snap.port + "&perahu=" + boat);
@@ -197,24 +148,19 @@
         : '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>';
       playBtn.setAttribute("aria-label", playing ? "Jeda" : "Putar 72 jam");
     }
-    function pause() { if (timer) { cancelAnimationFrame(timer); timer = null; } setBtn(false); }
-    // Playback moves the field smoothly between hours: about 4 hours a second.
+    function pause() { if (timer) { clearInterval(timer); timer = null; } setBtn(false); }
+    // One hour every 320 ms; the scene eases the sea between hours itself.
     function play(until) {
       pause();
       if (i >= cur.hours.length - 1) i = 0;
       setBtn(true);
-      var t = i, last = performance.now();
-      (function step(now) {
-        t += (now - last) / 250; last = now;
-        if (t >= until) { show(until); pause(); return; }
-        map.set(t + offset);
-        if (Math.floor(t) !== i) show(Math.floor(t), "play");
-        timer = requestAnimationFrame(step);
-      })(last);
+      timer = setInterval(function () {
+        if (i >= until) { pause(); return; }
+        show(i + 1);
+      }, 320);
     }
     playBtn.addEventListener("click", function () { timer ? pause() : play(cur.hours.length - 1); });
 
-    paintKey();
     if (live) {
       show(nowIndex());
       // Keep "now" honest while the page stays open.
