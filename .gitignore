@@ -9,6 +9,7 @@ __pycache__/
 .ruff_cache/
 .pytest_cache/
 /data/raw/
+/data/geo-src/
 *.parquet
 !data/summary/*.parquet
 .ipynb_checkpoints/
