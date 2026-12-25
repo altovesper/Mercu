@@ -1,7 +1,7 @@
 /* The 72-hour replay chart on the landing page, written for people who do
    not read charts: two named zones (safe and too high for this boat), the
    forecast line labelled where it ends, nights shaded, the incident named,
-   and a sentence per day above it. Same interface as MercuStrip, so the hero
+   and a sentence per day above it. The app and the landing page share it, so the hero
    can drive either. */
 (function () {
   "use strict";
@@ -150,10 +150,21 @@
 
     // Time axis.
     var px = pw / n, step = px * 6 >= 52 ? 6 : px * 12 >= 110 ? 12 : 24;
-    for (var a = 0; a < n; a++) {
-      var hr = hourOf(hs[a].at);
+    // Day names win over hour ticks: an hour label too close after a day
+    // name is dropped, and the last day name keeps inside the plot.
+    var dayX = [];
+    for (var a = 0; a < n; a++) if (hourOf(hs[a].at) === 0) dayX.push(m.l + a / n * pw);
+    for (a = 0; a < n; a++) {
+      var hr = hourOf(hs[a].at), xx = m.l + a / n * pw;
       if (hr % step !== 0) continue;
-      el("text", { x: m.l + a / n * pw + 3, y: m.t + ph + 18, class: hr === 0 ? "ax ax-day" : "ax" }, svg, hr === 0 ? M.dayCompact(hs[a].at) : M.clock(hs[a].at));
+      if (hr === 0) {
+        var end = xx + 78 > m.l + pw;
+        if (end && dayX.some(function (d) { return d < xx && m.l + pw - 78 < d + 84; })) continue;
+        el("text", { x: end ? m.l + pw : xx + 3, y: m.t + ph + 18, class: "ax ax-day", "text-anchor": end ? "end" : "start" }, svg, M.dayCompact(hs[a].at));
+      } else {
+        if (dayX.some(function (d) { return xx > d - 40 && xx < d + 82; })) continue;
+        el("text", { x: xx + 3, y: m.t + ph + 18, class: "ax" }, svg, M.clock(hs[a].at));
+      }
     }
 
     // Key in words, always shown.
@@ -183,7 +194,8 @@
     this.tip.children[2].textContent = M.word[h.level] + ", peluang melewati batas " + M.pct(h.p_danger);
     this.tip.className = "replay-tip tip-" + h.level;
     var bw = this.box.clientWidth, tw = this.tip.offsetWidth || 220;
-    this.tip.style.left = Math.max(0, Math.min(bw - tw, x - tw / 2)) + "px";
+    // Beside the cursor, on the side with more room, so the line stays seen.
+    this.tip.style.left = (x + 14 + tw <= bw ? x + 14 : Math.max(0, x - 14 - tw)) + "px";
     // Sit in the lower, mostly empty part of the safe zone.
     this.tip.style.top = Math.round(this.m.t + 2) + "px";
     this.box.setAttribute("aria-valuemin", "0");
@@ -207,9 +219,9 @@
   };
 
   Replay.prototype.bind = function () {
-    var self = this, down = false;
+    var self = this, down = false, start = null;
     this.box.addEventListener("pointerdown", function (e) {
-      down = true; self.box.setPointerCapture(e.pointerId);
+      down = true; start = { x: e.clientX, y: e.clientY }; self.box.setPointerCapture(e.pointerId);
       if (self.opts.onInteract) self.opts.onInteract();
       self.select(self.indexAt(e.clientX));
     });
@@ -220,12 +232,17 @@
         self.select(self.indexAt(e.clientX));
       }
     });
-    this.box.addEventListener("pointerup", function () { down = false; });
+    this.box.addEventListener("pointerup", function (e) {
+      var tap = start && Math.abs(e.clientX - start.x) < 8 && Math.abs(e.clientY - start.y) < 10;
+      down = false; start = null;
+      if (tap && self.opts.onActivate) self.opts.onActivate(self.i);
+    });
     this.box.addEventListener("keydown", function (e) {
       var step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 6, PageDown: -6 }[e.key];
       if (step) { if (self.opts.onInteract) self.opts.onInteract(); self.select(self.i + step); e.preventDefault(); }
       else if (e.key === "Home") { self.select(0); e.preventDefault(); }
       else if (e.key === "End") { self.select(self.data.hours.length - 1); e.preventDefault(); }
+      else if ((e.key === "Enter" || e.key === " ") && self.opts.onActivate) { self.opts.onActivate(self.i); e.preventDefault(); }
     });
   };
 

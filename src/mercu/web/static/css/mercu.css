@@ -656,7 +656,11 @@ main:has(.band-lost) + .site-foot .swell, .band-lost .shore { display: none; }
 .replay-key .k-night { background: #33445E; height: 8px; }
 .replay-key .k-lim { height: 0; border-radius: 0; border-top: 3px solid #5C0F0F; width: 20px; }
 .replay-key .k-obs { height: 0; border-radius: 0; border-top: 3px dotted var(--ink); width: 20px; }
-@media (max-width: 760px) { .replay-days { grid-template-columns: 1fr; gap: 8px; } }
+@media (max-width: 760px) {
+  .replay-days { grid-template-columns: 1fr; gap: 6px; }
+  .replay-day { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 8px 12px 8px 14px; border-left-width: 5px; }
+  .replay-day span { margin-top: 0; }
+}
 
 /* How the forecast gets better: two plain columns, no cards. */
 .better { margin-top: 56px; }
