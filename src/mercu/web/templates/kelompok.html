@@ -42,7 +42,7 @@
       <div class="map">
         <div>
         <svg viewBox="0 0 {{ W }} {{ H }}" role="img" aria-labelledby="peta-desc">
-          <desc id="peta-desc">Peta pantai Jawa dan Sulawesi dengan enam pelabuhan contoh. {% for m in markers %}{{ m.row.short }}: {{ level_word[m.row.cells[0].level] | lower if m.row.cells[0].level else 'tanpa data' }}. {% endfor %}</desc>
+          <desc id="peta-desc">Peta pantai Jawa dan Sulawesi dengan enam pelabuhan. {% for m in markers %}{{ m.row.short }}: {{ level_word[m.row.cells[0].level] | lower if m.row.cells[0].level else 'tanpa data' }}. {% endfor %}</desc>
           <rect width="{{ W }}" height="{{ H }}" fill="#F3F8F8"/>
           {% for g in graticule %}
           <line class="grat" x1="{{ g.x1 }}" y1="{{ g.y1 }}" x2="{{ g.x2 }}" y2="{{ g.y2 }}"/>
