@@ -2,8 +2,9 @@
    - swell height follows hs_p50; a lighter crest band reaches to hs_p90
    - crest steepness and whitecaps follow the chance of crossing the limit
    - wind streaks follow wind speed and the east-west part of its direction
-   - lantern and beam colour follow the level; the sky follows local time
-   - the lantern flashes in the port's light characteristic (Fl(2) 10s...)
+   - the lantern glows warm white (amber or red with the level); the sky
+     follows local time, with glinting and shooting stars after dark
+   - the glow round the lantern pulses in the light characteristic
    - jukung with cadik outriggers: out at sea in a safe working hour,
      moored by the breakwater otherwise, hauled up onto it in bahaya
    One requestAnimationFrame loop, paused off-screen and under reduced motion.
@@ -244,8 +245,34 @@
         var s = STARS[i];
         var tw = this.still ? 1 : 0.75 + 0.25 * Math.sin(t * (0.6 + s[2]) + i);
         var k = (1 - dl) * (0.3 + 0.6 * s[2]) * tw * (1 - s[1] * 0.5);
-        ctx.fillStyle = rgb(mix(sky.top, hex("#F7F5EF"), clamp(k, 0, 1)));
-        ctx.fillRect(s[0] * W, s[1] * y0 * 0.85, s[2] > 0.8 ? 2 : 1.4, s[2] > 0.8 ? 2 : 1.4);
+        var here = mix(sky.top, sky.hor, s[1] * 0.85);
+        ctx.fillStyle = rgb(mix(here, hex("#F7F5EF"), clamp(k, 0, 1)));
+        var sx = s[0] * W, sy = s[1] * y0 * 0.85;
+        ctx.fillRect(sx, sy, s[2] > 0.8 ? 2 : 1.4, s[2] > 0.8 ? 2 : 1.4);
+        // the brightest stars glint: a small cross that grows as they peak
+        if (s[2] > 0.9 && dl < 0.3) {
+          var arm = (this.still ? 2 : 1 + 3.5 * Math.max(0, Math.sin(t * 0.9 + i * 2.1))) * (1 - dl / 0.3);
+          ctx.fillRect(sx + 1 - arm, sy + 0.5, arm * 2, 1);
+          ctx.fillRect(sx + 0.5, sy + 1 - arm, 1, arm * 2);
+        }
+      }
+      // A shooting star every few seconds after dark, a short solid streak
+      // that brightens and dies as it falls.
+      if (!this.still && dl < 0.25) {
+        var cyc = 6, n = Math.floor(t / cyc), ph = (t - n * cyc) / 1.1;
+        if (ph < 1) {
+          var r1 = Math.abs(Math.sin(n * 12.9898) * 43758.5453) % 1, r2 = Math.abs(Math.sin(n * 78.233) * 12543.123) % 1;
+          var hx = W * (0.15 + 0.55 * r1) + ph * W * 0.12, hy = y0 * (0.08 + 0.3 * r2) + ph * y0 * 0.1;
+          var life = Math.sin(Math.PI * ph) * (1 - dl / 0.25);
+          var len = 40 + 44 * ph;
+          var tail = mix(sky.top, hex("#F7F5EF"), 0.5 * life), head = mix(sky.top, hex("#FFFFFF"), 0.95 * life);
+          ctx.lineCap = "round";
+          ctx.strokeStyle = rgb(tail); ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(hx - len, hy - len * 0.42); ctx.lineTo(hx, hy); ctx.stroke();
+          ctx.strokeStyle = rgb(head); ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.moveTo(hx - len * 0.3, hy - len * 0.126); ctx.lineTo(hx, hy); ctx.stroke();
+          ctx.lineCap = "butt";
+        }
       }
     }
 
@@ -601,40 +628,6 @@
     var warmth = clamp((col[0] - col[1]) / 120, 0, 1) * 0.85;
     var lamp = mix(hex("#FFF1C2"), col, warmth);
     var skyHere = mix(sk.top, sk.hor, clamp(lc[1] / y0, 0, 1));
-    var reach = W * 1.1, tilt = Math.atan2((y0 - 6) - lc[1], W * 0.95);
-    var nf = clamp((night - 0.3) / 0.5, 0, 1);
-    function slab(ang, d0, d1, h0, h1, s) {
-      var cx = Math.cos(ang), cy = Math.sin(ang), nx = -cy, ny = cx;
-      ctx.beginPath();
-      ctx.moveTo(lc[0] + cx * d0 + nx * h0, lc[1] + cy * d0 + ny * h0);
-      ctx.lineTo(lc[0] + cx * d1 + nx * h1, lc[1] + cy * d1 + ny * h1);
-      ctx.lineTo(lc[0] + cx * d1 - nx * h1, lc[1] + cy * d1 - ny * h1);
-      ctx.lineTo(lc[0] + cx * d0 - nx * h0, lc[1] + cy * d0 - ny * h0);
-      ctx.closePath();
-      var g = ctx.createLinearGradient(0, 0, 0, y0);
-      g.addColorStop(0, rgb(mix(sk.top, lamp, s))); g.addColorStop(1, rgb(mix(sk.hor, lamp, s)));
-      ctx.fillStyle = g; ctx.fill();
-    }
-    function beam(b) {
-      if (nf <= 0) return;
-      var side = b.dx >= 0 ? 1 : -1, L = reach * (0.06 + 0.94 * Math.abs(b.dx));
-      var face = Math.max(0, b.f);
-      var s = nf * (b.f >= 0 ? 0.14 + 0.26 * face : 0.08);
-      var half0 = 1.6 * u, halfEnd = half0 + L * 0.03 + 6 * u * face * face;
-      var ang = side > 0 ? tilt : Math.PI - tilt, N = 16;
-      ctx.save();
-      ctx.beginPath(); ctx.rect(0, 0, W, y0); ctx.clip();
-      for (var i = 0; i < N; i++) {
-        var d0 = L * i / N, d1 = Math.min(L, L * (i + 1) / N + 1), q = i / N, fade = 1 - 0.85 * q;
-        var h0 = half0 + (halfEnd - half0) * q, h1 = half0 + (halfEnd - half0) * (i + 1) / N;
-        slab(ang, d0, d1, h0, h1, s * fade);
-        slab(ang, d0, d1, h0 * 0.4, h1 * 0.4, Math.min(1, s * 2.1) * fade);
-      }
-      ctx.restore();
-    }
-    // beams pointing away pass behind the tower
-    beams.forEach(function (b) { if (b.f < 0) beam(b); });
-
     function quad(x1, y1, x2, y2, fill) {
       // a horizontal slice of the tapered tower between heights y1 and y2
       var w1 = 9 - y1 * 0.035, w2 = 9 - y2 * 0.035;
@@ -643,10 +636,16 @@
       ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
     }
     // a solid halo behind the lantern while it flashes after dusk
-    if (nf > 0 && I > 0.05) {
-      ctx.fillStyle = rgb(mix(skyHere, lamp, 0.18 * nf * I));
-      ctx.beginPath(); ctx.arc(lc[0], lc[1], (7 + 10 * I) * u, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = rgb(mix(skyHere, lamp, 0.42 * nf * I));
+    // The light shows only as a glow round the lantern that swells with each
+    // flash of the chart characteristic.
+    var gl = clamp((night - 0.15) / 0.5, 0, 1);
+    if (gl > 0) {
+      var pulse = 0.5 + 0.5 * I;
+      ctx.fillStyle = rgb(mix(skyHere, lamp, 0.2 * gl * pulse));
+      ctx.beginPath(); ctx.arc(lc[0], lc[1], (9 + 11 * I) * u, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = rgb(mix(skyHere, lamp, 0.38 * gl * pulse));
+      ctx.beginPath(); ctx.arc(lc[0], lc[1], (6.5 + 6 * I) * u, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = rgb(mix(skyHere, lamp, 0.62 * gl * pulse));
       ctx.beginPath(); ctx.arc(lc[0], lc[1], (5 + 4 * I) * u, 0, Math.PI * 2); ctx.fill();
     }
     // keeper's house beside the tower, for scale
@@ -675,8 +674,6 @@
     ctx.beginPath(); ctx.moveTo(X(3 - 40 * 0.012), Y(40)); ctx.lineTo(X(9 - 40 * 0.035), Y(40)); ctx.lineTo(X(9 - 50 * 0.035), Y(50)); ctx.lineTo(X(3 - 50 * 0.012), Y(50)); ctx.closePath(); ctx.fill();
     // a small door
     ctx.fillStyle = dark; ctx.fillRect(X(-1.6), Y(10), 3.2 * u, 6 * u);
-    // beams facing us cross in front of the tower
-    beams.forEach(function (b) { if (b.f >= 0) beam(b); });
     // grass grows over the feet of the plinth and the house
     ctx.fillStyle = rgb(mix(hex("#0C2420"), hex("#4F7A48"), dl));
     ctx.beginPath();
