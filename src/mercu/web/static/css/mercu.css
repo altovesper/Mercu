@@ -795,3 +795,22 @@ main:has(.band-lost) + .site-foot .swell, .band-lost .shore { display: none; }
 .gis-credit a { color: var(--beam-pale); }
 @media (max-width: 1100px) { .gis-body { grid-template-columns: 1fr; } .gis-ports { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); } }
 @media (max-width: 700px) { .gis-map canvas { aspect-ratio: 1.5 / 1; } .gis-time { grid-template-columns: 1fr; gap: 6px; } .gis-time output { text-align: left; } }
+
+/* ------------------------------------------------------- page loader
+   The lighthouse from the hero: its glow pulses over a moving swell while
+   the next page loads. */
+.pl { position: fixed; inset: 0; z-index: 1000; display: grid; place-content: center; justify-items: center; gap: 18px; background: var(--pl-bg); color: var(--pl-ink); font-size: 0.9375rem; line-height: 1.4; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .22s ease, visibility 0s linear .22s; }
+.pl.is-on, .pl-on .pl { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .18s ease; }
+.pl.is-on { transition-delay: .08s; }
+.pl svg { display: block; overflow: visible; }
+@media (prefers-reduced-motion: reduce) { .pl, .pl * { animation: none !important; transition: none !important; } }
+.pl { --pl-bg: var(--navy); --pl-ink: #E4EEEC; font-family: var(--body); }
+.pl-glow-o { fill: #12345C; animation: pl-glow-o 1.4s ease-in-out infinite; }
+.pl-glow-i { fill: #1A3E66; animation: pl-glow-i 1.4s ease-in-out infinite; }
+.pl-lamp { fill: #8C7A3A; animation: pl-lamp 1.4s ease-in-out infinite; }
+.pl-wave { animation: pl-sea 1.5s linear infinite; }
+.pl-wave-b { animation-duration: 2.4s; }
+@keyframes pl-glow-o { 0%, 100% { fill: #12345C; } 50% { fill: #2A4A6A; } }
+@keyframes pl-glow-i { 0%, 100% { fill: #1A3E66; } 50% { fill: #8A8460; } }
+@keyframes pl-lamp { 0%, 100% { fill: #8C7A3A; } 50% { fill: #FFE7A0; } }
+@keyframes pl-sea { to { transform: translateX(48px); } }
