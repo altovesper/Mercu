@@ -21,6 +21,7 @@ from mercu.ports import BOAT_CLASSES, PORTS, port, wave_limit
 from mercu.risk import DISCLAIMER, compass
 from mercu.web import chart as ch
 from mercu.web import data as d
+from mercu.web import method
 from mercu.web.trips import SAMPLE_ID, Trip, Trips, status
 
 HERE = Path(__file__).parent
@@ -526,6 +527,27 @@ def create_app(data_dir: Path = Path("data")) -> FastAPI:
             headers={"Cache-Control": "public, max-age=86400"},
         )
 
+    @app.get("/metode", response_class=HTMLResponse)
+    def method_page(request: Request) -> Response:
+        snap = store.live("pelabuhanratu")
+        run = None
+        if snap is not None:
+            issued = d.issued_local(snap)
+            run = {
+                "issued": snap.get("issued_text", ""),
+                "next": d.clock(issued + timedelta(hours=6)),
+            }
+        return page(
+            request,
+            "metode.html",
+            {
+                "nav": "metode",
+                "m": method.summary(data_dir),
+                "run": run,
+                "reliability": store.reliability(),
+            },
+        )
+
     @app.get("/panduan", response_class=HTMLResponse)
     def guide(request: Request) -> Response:
         return page(request, "panduan.html", {"nav": "panduan"})
@@ -563,6 +585,7 @@ def create_app(data_dir: Path = Path("data")) -> FastAPI:
             ("/", "1.0"),
             ("/app", "0.8"),
             ("/kelompok", "0.7"),
+            ("/metode", "0.7"),
             ("/panduan", "0.7"),
             ("/pulang", "0.5"),
         ]

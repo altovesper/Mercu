@@ -339,3 +339,16 @@ def test_landing_hero_uses_the_newest_live_run(data_dir: Path) -> None:
     assert live_hero(store, data_dir, stale) is None
     client = TestClient(create_app(data_dir))
     assert client.get("/peta/gelombang.json").status_code == 200
+
+
+def test_method_page_states_only_summary_numbers(client: TestClient) -> None:
+    from mercu.web import method
+
+    m = method.summary(DATA)
+    assert len(m["incidents"]) == 21
+    assert m["above"] == m["above_flagged"] == 4
+    assert {p["code"] for p in m["ports"] if p["skill"] is None} == {"batang", "pasangkayu"}
+    html = client.get("/metode").text
+    assert "Diuji terhadap 21 kecelakaan" in html
+    assert "4 dari 4" in html
+    assert 'href="/metode"' in client.get("/").text
