@@ -108,10 +108,18 @@ def test_every_page_renders_in_indonesian(client: TestClient) -> None:
         assert r.status_code == 200, url
         for n in needles:
             assert n in r.text, (url, n)
-        # Every page names the project as a sample and credits the data.
-        assert "Dibangun oleh SCRIPTA Team" in r.text
+        # Every page credits the builder and the data source.
+        assert "Salah satu proyek SCRIPTA Team" in r.text
         assert "Open-Meteo" in r.text
-        assert "adalah karangan" in r.text
+        assert "karangan" not in r.text
+
+
+def test_landing_map_shows_backtest_accuracy_per_port(client: TestClient) -> None:
+    r = client.get("/")
+    if 'id="gis-map"' not in r.text:
+        pytest.skip("no live wave grid in this checkout")
+    assert "Galat 87% lebih kecil dari angka mentah" in r.text  # Pelabuhanratu
+    assert "2 dari 2 hari di atas batas ditandai bahaya" in r.text
 
 
 def test_unknown_page_is_a_designed_404(client: TestClient) -> None:
