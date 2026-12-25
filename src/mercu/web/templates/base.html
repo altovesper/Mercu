@@ -26,6 +26,7 @@
   <link rel="preload" href="/static/fonts/instrument-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/static/fonts/hanken-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ asset('css/mercu.css') }}">
+  <script>try{if(sessionStorage.getItem("pl-nav")){sessionStorage.removeItem("pl-nav");document.documentElement.classList.add("pl-on")}}catch(e){}</script>
 </head>
 <body class="page-{{ nav or 'other' }}">
 <svg width="0" height="0" class="clip-defs" aria-hidden="true" focusable="false"><defs>
@@ -81,7 +82,26 @@
       </div>
     </div>
   </footer>
+  <div class="pl" id="pl" role="status" aria-live="polite">
+    <svg width="132" height="104" viewBox="0 0 132 104" aria-hidden="true" focusable="false">
+      <defs><clipPath id="pl-sea"><rect x="0" y="74" width="132" height="30"/></clipPath></defs>
+      <circle class="pl-glow-o" cx="66" cy="25" r="21"/>
+      <circle class="pl-glow-i" cx="66" cy="25" r="13"/>
+      <path d="M36 76 L42 68 H90 L96 76Z" fill="#33496A"/>
+      <path d="M57.5 68 L60 33 H72 L74.5 68Z" fill="#F7F5EF"/>
+      <path d="M58.6 52 L59.1 44.5 H72.9 L73.4 52Z M59.7 37.5 L59.9 34.5 H72.1 L72.3 37.5Z" fill="#12345C"/>
+      <rect x="57.5" y="31" width="17" height="2.6" fill="#E4EEEC"/>
+      <rect class="pl-lamp" x="61.5" y="19" width="9" height="12"/>
+      <path d="M59.5 19.5 Q66 10 72.5 19.5Z M65.2 9 h1.6 v3 h-1.6Z" fill="#E4EEEC"/>
+      <g clip-path="url(#pl-sea)">
+        <path class="pl-wave pl-wave-b" d="M-48 90 q12 -7 24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0" fill="none" stroke="#6F86A3" stroke-width="2.5" stroke-linecap="round"/>
+        <path class="pl-wave" d="M-48 81 q12 -7 24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0" fill="none" stroke="#E4EEEC" stroke-width="2.5" stroke-linecap="round"/>
+      </g>
+    </svg>
+    <span>Membaca laut</span>
+  </div>
   <script src="{{ asset('js/common.js') }}" defer></script>
+  <script src="{{ asset('js/loader.js') }}" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>
