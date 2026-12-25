@@ -317,3 +317,25 @@ def test_scene_light_table_matches_python() -> None:
     pattern = re.compile(r"^(LFl|Fl|Oc|Iso|Q)(\(([\d+]+)\))?\s+\w+\s+([\d.]+)s")
     for notation in ch.LIGHTS.values():
         assert pattern.match(notation), notation
+
+
+def test_landing_hero_uses_the_newest_live_run(data_dir: Path) -> None:
+    from mercu.web.app import live_hero
+
+    hours = [(f"2026-12-23T{h:02d}:00:00", "aman") for h in range(3, 24)]
+    snap = snapshot("pelabuhanratu", "2026-12-22T20:00:00+00:00", hours, ["2026-12-23"])
+    (data_dir / "live" / "pelabuhanratu.json").write_text(json.dumps(snap), "utf-8")
+    store = d.Store(data_dir)
+    # Without the wave field the hero falls back to the replay.
+    assert live_hero(store, data_dir) is None
+    (data_dir / "live" / "waves.json").write_text("{}", "utf-8")
+    now = datetime.fromisoformat("2026-12-22T22:30:00+00:00")
+    hero = live_hero(store, data_dir, now)
+    assert hero is not None
+    assert hero["mode"] == "live" and hero["now_idx"] == 2
+    assert {p["code"] for p in hero["ports"]} >= {"pelabuhanratu", "karangsong"}
+    # A run older than its own 72 hours is not shown as live.
+    stale = datetime.fromisoformat("2026-12-30T00:00:00+00:00")
+    assert live_hero(store, data_dir, stale) is None
+    client = TestClient(create_app(data_dir))
+    assert client.get("/peta/gelombang.json").status_code == 200

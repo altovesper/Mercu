@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 from datetime import date, datetime, timedelta
 from functools import cache
@@ -24,7 +25,6 @@ from mercu.web.trips import SAMPLE_ID, Trip, Trips, status
 
 HERE = Path(__file__).parent
 STATIC = HERE / "static"
-ASSET_V = "4"
 PAGE_SIZE = 5
 
 
@@ -44,7 +44,17 @@ def icon(name: str) -> Markup:
 
 
 def asset(path: str) -> str:
-    return f"/static/{path}?v={ASSET_V}"
+    f = STATIC / path
+    return f"/static/{path}?v={_digest(str(f), f.stat().st_mtime_ns if f.exists() else 0)}"
+
+
+@cache
+def _digest(path: str, mtime: int) -> str:
+    """Short content hash, so a changed file gets a new URL and old caches miss."""
+    try:
+        return hashlib.sha256(Path(path).read_bytes()).hexdigest()[:8]
+    except OSError:
+        return "0"
 
 
 def chart(code: str, w: int, h: int, **opts: Any) -> Markup:
@@ -73,6 +83,62 @@ def place(code: str) -> dict[str, str]:
         "lon": ch.coord(p.lon, "lon"),
         "light": ch.LIGHTS.get(code, ""),
     }
+
+
+# Label placement on the sea chart, in screen pixels from the port.
+MAP_LABELS = {
+    "pelabuhanratu": ("Pelabuhanratu", 12, -10),
+    "karangsong": ("Karangsong", -10, -10),
+    "batang": ("Batang", 10, -10),
+    "sadeng": ("Sadeng", 10, 18),
+    "prigi": ("Prigi", 10, 18),
+}
+
+
+def live_hero(store: d.Store, data_dir: Path, now: datetime | None = None) -> dict[str, Any] | None:
+    """The live forecast for the landing hero, or None to fall back to the replay.
+
+    `mercu forecast` rewrites data/live every 6 hours; the page shows whatever
+    run is newest, so the hero is never older than one run unless the job fails.
+    """
+    waves = data_dir / "live" / "waves.json"
+    snaps = {c: s for c, s in store.all_live().items() if c in MAP_LABELS}
+    first = snaps.get("pelabuhanratu")
+    if first is None or not waves.exists():
+        return None
+    issued = datetime.fromisoformat(first["issued_at"])
+    now = now or datetime.now(issued.tzinfo)
+    idx = int((now - issued).total_seconds() // 3600)
+    hours = first["boats"]["jukung"]["hours"]
+    if not 0 <= idx < len(hours):
+        return None
+    full = d.with_views(first)
+    return {
+        **compact(full, "jukung"),
+        "mode": "live",
+        "views": full.get("views"),
+        "now_idx": idx,
+        "issued_text": full.get("issued_text", ""),
+        "waves": f"/peta/gelombang.json?v={int(waves.stat().st_mtime)}",
+        "ports": [{"code": c, "name": s["name"]} for c, s in snaps.items()],
+        "boats": [{"code": b.code, "name": b.name} for b in BOAT_CLASSES],
+    }
+
+
+def map_ports() -> list[dict[str, Any]]:
+    return [
+        {
+            "code": p.code,
+            "short": MAP_LABELS[p.code][0],
+            "dx": MAP_LABELS[p.code][1],
+            "dy": MAP_LABELS[p.code][2],
+            "lat": p.lat,
+            "lon": p.lon,
+            "light": ch.LIGHTS.get(p.code, ""),
+        }
+        for p in PORTS
+        if p.code in MAP_LABELS
+    ]
 
 
 def boat_name(code: str) -> str:
@@ -200,11 +266,33 @@ def create_app(data_dir: Path = Path("data")) -> FastAPI:
             "landing.html",
             {
                 "nav": "home",
-                "hero": compact(hero, "jukung") if hero else None,
+                "hero": live_hero(store, data_dir)
+                or (
+                    {
+                        **compact(hero, "jukung"),
+                        "mode": "replay",
+                        "now_idx": 0,
+                        "waves": asset("geo/waves-2025-08-04.json"),
+                    }
+                    if hero
+                    else None
+                ),
                 "crops": crops,
                 "proof": proof,
                 "reliability": store.reliability(),
+                "map_ports": map_ports(),
             },
+        )
+
+    @app.get("/peta/gelombang.json")
+    def live_waves() -> Response:
+        path = data_dir / "live" / "waves.json"
+        if not path.exists():
+            return JSONResponse(
+                {"error": "Medan gelombang terkini belum tersedia."}, status_code=404
+            )
+        return FileResponse(
+            path, media_type="application/json", headers={"Cache-Control": "no-cache"}
         )
 
     @app.get("/app", response_class=HTMLResponse)
